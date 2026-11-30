@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.10)
-project(Aigis_sig_avx2 C)
+project(Aigis_sig_neon C)
 
 set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -41,8 +41,11 @@ set(COMMON_HEADERS
     randombytes.h
 )
 
-set(KECCAK4X_HEADERS
+set(KECCAK4X_SOURCES
     keccak4x/KeccakP-1600-times4-SIMD256.c
+)
+
+set(KECCAK4X_HEADERS
     keccak4x/align.h
     keccak4x/brg_endian.h
     keccak4x/KeccakP-1600-times4-SnP.h
@@ -50,11 +53,11 @@ set(KECCAK4X_HEADERS
     keccak4x/SIMD256-config.h
 )
 
-set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -Wall -Wextra -march=native -mtune=native -O3 -fomit-frame-pointer -mpopcnt -g")
+set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -Wall -Wextra -march=native -mtune=native -O3 -fomit-frame-pointer")
 
-add_library(keccak4x_obj OBJECT ${KECCAK4X_HEADERS})
+add_library(keccak4x_obj OBJECT ${KECCAK4X_SOURCES} ${KECCAK4X_HEADERS})
 target_include_directories(keccak4x_obj PRIVATE keccak4x)
-target_compile_options(keccak4x_obj PRIVATE -Wall -Wextra -march=native -mtune=native -O3 -fomit-frame-pointer -mpopcnt -g)
+target_compile_options(keccak4x_obj PRIVATE -Wall -Wextra -march=native -mtune=native -O3 -fomit-frame-pointer)
 
 set(KECCAK4X_OBJECTS $<TARGET_OBJECTS:keccak4x_obj>)
 
@@ -69,7 +72,7 @@ add_executable(speed128
     speed.h
     cpucycles.h
 )
-target_compile_definitions(speed128 PRIVATE PARAMS=1)
+target_compile_definitions(speed128 PRIVATE PARAMS=1 USE_SHA3)
 
 add_executable(speed256
     ${COMMON_SOURCES}
@@ -82,7 +85,7 @@ add_executable(speed256
     speed.h
     cpucycles.h
 )
-target_compile_definitions(speed256 PRIVATE PARAMS=2)
+target_compile_definitions(speed256 PRIVATE PARAMS=2 USE_SHA3)
 
 add_executable(speed512
     ${COMMON_SOURCES}
@@ -95,7 +98,7 @@ add_executable(speed512
     speed.h
     cpucycles.h
 )
-target_compile_definitions(speed512 PRIVATE PARAMS=3)
+target_compile_definitions(speed512 PRIVATE PARAMS=3 USE_SHA3)
 
 add_executable(PQCgenKAT_sign128
     KAT_SIG.c
@@ -104,7 +107,7 @@ add_executable(PQCgenKAT_sign128
     ${KECCAK4X_OBJECTS}
     ${COMMON_HEADERS}
 )
-target_compile_definitions(PQCgenKAT_sign128 PRIVATE PARAMS=1)
+target_compile_definitions(PQCgenKAT_sign128 PRIVATE PARAMS=1 USE_ICCS)
 
 add_executable(PQCgenKAT_sign256
     KAT_SIG.c
@@ -113,7 +116,7 @@ add_executable(PQCgenKAT_sign256
     ${KECCAK4X_OBJECTS}
     ${COMMON_HEADERS}
 )
-target_compile_definitions(PQCgenKAT_sign256 PRIVATE PARAMS=2)
+target_compile_definitions(PQCgenKAT_sign256 PRIVATE PARAMS=2 USE_ICCS)
 
 add_executable(PQCgenKAT_sign512
     KAT_SIG.c
@@ -122,4 +125,4 @@ add_executable(PQCgenKAT_sign512
     ${KECCAK4X_OBJECTS}
     ${COMMON_HEADERS}
 )
-target_compile_definitions(PQCgenKAT_sign512 PRIVATE PARAMS=3)
+target_compile_definitions(PQCgenKAT_sign512 PRIVATE PARAMS=3 USE_ICCS)

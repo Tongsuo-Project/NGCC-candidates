@@ -21,37 +21,37 @@
 
 // Context for incremental API
 typedef struct {
-    uint64_t *ctx;
+    uint64_t ctx[26];
 } shake128incctx;
 
 // Context for non-incremental API
 typedef struct {
-    uint64_t *ctx;
+    uint64_t ctx[25];
 } shake128ctx;
 
 // Context for incremental API
 typedef struct {
-    uint64_t *ctx;
+    uint64_t ctx[26];
 } shake256incctx;
 
 // Context for non-incremental API
 typedef struct {
-    uint64_t *ctx;
+    uint64_t ctx[25];
 } shake256ctx;
 
 // Context for incremental API
 typedef struct {
-    uint64_t *ctx;
+    uint64_t ctx[26];
 } sha3_256incctx;
 
 // Context for incremental API
 typedef struct {
-    uint64_t *ctx;
+    uint64_t ctx[26];
 } sha3_384incctx;
 
 // Context for incremental API
 typedef struct {
-    uint64_t *ctx;
+    uint64_t ctx[26];
 } sha3_512incctx;
 
 /* Initialize the state and absorb the provided input.
@@ -65,7 +65,7 @@ void shake128_absorb(shake128ctx *state, const uint8_t *input, size_t inlen);
  * Supports being called multiple times
  */
 void shake128_squeezeblocks(uint8_t *output, size_t nblocks, shake128ctx *state);
-/* Free the state */
+/* Release the state.  Context storage is inline, so this is a no-op. */
 void shake128_ctx_release(shake128ctx *state);
 /* Copy the state. */
 void shake128_ctx_clone(shake128ctx *dest, const shake128ctx *src);
@@ -100,7 +100,7 @@ void shake256_absorb(shake256ctx *state, const uint8_t *input, size_t inlen);
  * Supports being called multiple times
  */
 void shake256_squeezeblocks(uint8_t *output, size_t nblocks, shake256ctx *state);
-/* Free the context held by this XOF */
+/* Release the state.  Context storage is inline, so this is a no-op. */
 void shake256_ctx_release(shake256ctx *state);
 /* Copy the context held by this XOF */
 void shake256_ctx_clone(shake256ctx *dest, const shake256ctx *src);

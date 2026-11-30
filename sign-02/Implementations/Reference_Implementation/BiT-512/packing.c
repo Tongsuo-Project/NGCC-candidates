@@ -1,223 +1,125 @@
 /*
-Copyright (c) 2026 Hang Zhang.
-Organization: State Key Laboratory of Cyberspace Security Defense, Institute of Information Engineering, CAS
-              School of Cyber Security, University of Chinese Academy of Sciences
-*/
+ * Copyright (c) 2026 Hang Zhang.
+ * State Key Laboratory of Cyberspace Security Defense,
+ * Institute of Information Engineering, CAS
+ * School of Cyber Security, University of Chinese Academy of Sciences
+ */
 #include "packing.h"
+#include "../../common/packing_checks.h"
 #include "polyvec.h"
 #include "endian.h"
 #include <stdint.h>
-#include <stddef.h>
 #include <string.h>
 
-/* Base-3 hint encoding (no overflow, |h| ≤ 1) */
-#define H3_BITS        8
-#define H3_DIV_M       171U
-#define H3_DIV_SHIFT   9
-static const uint8_t h3_pow[5] = {1, 3, 9, 27, 81};
-static inline void h3_divmod(uint8_t *q, uint8_t *r, uint8_t b) {
-    uint8_t quot = (uint8_t)(((uint16_t)b * H3_DIV_M) >> H3_DIV_SHIFT);
-    *r = b - quot * 3;
-    *q = quot;
+static uint32_t load32_le_local(const unsigned char *p)
+{
+    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
 }
 
-static void pack_bits(unsigned char *r, size_t rlen, const int32_t *coeffs,
-                      size_t n, unsigned int bits) {
-    const uint32_t mask = (1U << bits) - 1U;
-    size_t bitpos = 0;
-
-    memset(r, 0, rlen);
-    for (size_t i = 0; i < n; i++) {
-        uint32_t v = (uint32_t)coeffs[i] & mask;
-        size_t bytepos = bitpos >> 3;
-        unsigned int offset = (unsigned int)(bitpos & 7);
-
-        r[bytepos] |= (unsigned char)(v << offset);
-        if (offset + bits > 8) {
-            r[bytepos + 1] |= (unsigned char)(v >> (8 - offset));
-            if (offset + bits > 16) {
-                r[bytepos + 2] |= (unsigned char)(v >> (16 - offset));
-            }
-        }
-        bitpos += bits;
-    }
+static void store32_le_local(unsigned char *p, uint32_t x)
+{
+    p[0] = (uint8_t)x;
+    p[1] = (uint8_t)(x >> 8);
+    p[2] = (uint8_t)(x >> 16);
+    p[3] = (uint8_t)(x >> 24);
 }
 
-static void unpack_bits(int32_t *coeffs, const unsigned char *a, size_t n,
-                        unsigned int bits, int sign_extend) {
-    const uint32_t mask = (1U << bits) - 1U;
-    size_t bitpos = 0;
+#include "../../common/packing_public.h"
 
-    for (size_t i = 0; i < n; i++) {
-        size_t bytepos = bitpos >> 3;
-        unsigned int offset = (unsigned int)(bitpos & 7);
-        uint32_t v = (uint32_t)a[bytepos] >> offset;
-
-        if (offset + bits > 8) {
-            v |= (uint32_t)a[bytepos + 1] << (8 - offset);
-            if (offset + bits > 16) {
-                v |= (uint32_t)a[bytepos + 2] << (16 - offset);
-            }
-        }
-        v &= mask;
-        if (sign_extend && (v & (1U << (bits - 1)))) {
-            coeffs[i] = (int32_t)(v | ~mask);
-        } else {
-            coeffs[i] = (int32_t)v;
-        }
-        bitpos += bits;
-    }
-}
-
-static void pack_poly_b1(unsigned char *r, const poly *a) {
-    pack_bits(r, BIT_POLY_B1_BYTES, a->coeffs, BIT_N, BIT_POLY_B1_BITS);
-}
-
-static void unpack_poly_b1(poly *r, const unsigned char *a) {
-    unpack_bits(r->coeffs, a, BIT_N, BIT_POLY_B1_BITS, 0);
-}
-
-static void pack_poly_b0(unsigned char *r, const poly *a) {
-    pack_bits(r, BIT_POLY_B0_BYTES, a->coeffs, BIT_N, BIT_POLY_B0_BITS);
-}
-
-static void unpack_poly_b0(poly *r, const unsigned char *a) {
-    unpack_bits(r->coeffs, a, BIT_N, BIT_POLY_B0_BITS, 1);
-}
-
-static void pack_poly_z0(unsigned char *r, const poly *a) {
-    pack_bits(r, BIT_POLY_Z0_BYTES, a->coeffs, BIT_N, BIT_POLY_Z0_BITS);
-}
-
-static void unpack_poly_z0(poly *r, const unsigned char *a) {
-    unpack_bits(r->coeffs, a, BIT_N, BIT_POLY_Z0_BITS, 1);
-}
-
-static void pack_poly_z1(unsigned char *r, const poly *a) {
-    pack_bits(r, BIT_POLY_Z1_BYTES, a->coeffs, BIT_N, BIT_POLY_Z1_BITS);
-}
-
-static void unpack_poly_z1(poly *r, const unsigned char *a) {
-    unpack_bits(r->coeffs, a, BIT_N, BIT_POLY_Z1_BITS, 1);
-}
-
-static void pack_poly_h(unsigned char *r, const poly *a) {
+/* Offset encoding for the first response block. */
+static void pack_poly_z0(unsigned char *r, const poly *a)
+{
     uint64_t acc = 0;
-    int bits = 0, wi = 0;
+    int acc_bits = 0;
+    size_t wi = 0;
 
-    for (int g = 0; g < BIT_POLY_H_GROUPS; g++) {
-        uint16_t base3 = 0;
-        for (int k = 0; k < BIT_H_PACK_GROUP; k++) {
-            int idx = g * BIT_H_PACK_GROUP + k;
-            int32_t v = (idx < BIT_N) ? a->coeffs[idx] : 0;
-            base3 += (uint16_t)(v + 1) * h3_pow[k];
-        }
-        acc |= (uint64_t)base3 << bits;
-        bits += H3_BITS;
-        if (bits >= 64) {
-            store64_le(r + wi * 8, acc);
-            wi++;
-            acc = base3 >> (64 - (bits - H3_BITS));
-            bits -= 64;
+    for (int i = 0; i < BIT_N; i++) {
+        uint32_t code = (uint32_t)(BIT_GAMMA1 - a->coeffs[i]);
+        acc |= (uint64_t)code << acc_bits;
+        acc_bits += BIT_Z0_BITS;
+        while (acc_bits >= 8) {
+            r[wi++] = (uint8_t)acc;
+            acc >>= 8;
+            acc_bits -= 8;
         }
     }
-    if (bits) store64_le_n(r + wi * 8, acc, (bits + 7) / 8);
+    if (acc_bits)
+        r[wi++] = (uint8_t)acc;
 }
 
-static int unpack_poly_h(poly *r, const unsigned char *a) {
+static void unpack_poly_z0(poly *r, const unsigned char *a)
+{
     uint64_t acc = 0;
-    int bits = 0, wi = 0;
+    int acc_bits = 0;
+    size_t ri = 0;
+    const uint32_t mask = (1U << BIT_Z0_BITS) - 1U;
 
-    for (int g = 0; g < BIT_POLY_H_GROUPS; g++) {
-        if (bits < H3_BITS) {
-            /* bounded tail read: load64_le always reads 8 bytes,
-             * but the hint byte-count may not be a multiple of 8.
-             * Read only the remaining valid bytes, zero the rest. */
-            size_t offset = (size_t)wi * 8;
-            size_t nvalid = BIT_POLY_H_BASE3_BYTES - offset;
-            if (nvalid >= 8) {
-                acc = load64_le(a + offset);
-            } else {
-                uint64_t tmp = 0;
-                for (size_t b = 0; b < nvalid; b++)
-                    tmp |= (uint64_t)a[offset + b] << (b * 8);
-                acc = tmp;
-            }
-            wi++;
-            bits = 64;
+    for (int i = 0; i < BIT_N; i++) {
+        while (acc_bits < BIT_Z0_BITS) {
+            acc |= (uint64_t)a[ri++] << acc_bits;
+            acc_bits += 8;
         }
-        uint8_t base3 = (uint8_t)(acc & ((1U << H3_BITS) - 1));
-        acc >>= H3_BITS;
-        bits -= H3_BITS;
-
-        uint8_t b = base3, q, rv;
-        for (int k = 0; k < BIT_H_PACK_GROUP; k++) {
-            int idx = g * BIT_H_PACK_GROUP + k;
-            if (idx >= BIT_N) break;
-            h3_divmod(&q, &rv, b);
-            r->coeffs[idx] = (int32_t)rv - 1;
-            b = q;
-        }
+        uint32_t code = (uint32_t)acc & mask;
+        acc >>= BIT_Z0_BITS;
+        acc_bits -= BIT_Z0_BITS;
+        r->coeffs[i] = BIT_GAMMA1 - (int32_t)code;
     }
-    return 0;
 }
 
-void pack_pk(unsigned char *pk, const unsigned char *seed_A, const polyveck *b1) {
+void pack_pk(unsigned char *pk, const unsigned char *seed_A, const polyveck *public_vector)
+{
     memcpy(pk, seed_A, BIT_SEEDBYTES);
     pk += BIT_SEEDBYTES;
     for (int i = 0; i < BIT_K; i++) {
-        pack_poly_b1(pk + i * BIT_POLY_B1_BYTES, &b1->vec[i]);
+        pack_poly_public(pk + i * BIT_POLY_PUBLIC_BYTES, &public_vector->vec[i]);
     }
 }
 
-void pack_sk(unsigned char *sk, const unsigned char *seed_A, const polyveck *b1,
-             const unsigned char *secret_seed, const unsigned char *tr,
-             const polyvecl *s_0, const polyveck *e, const polyveck *b0) {
+void pack_sk(unsigned char *sk, const unsigned char *seed_A, const polyveck *public_vector,
+             const unsigned char *secret_seed, const unsigned char *tr, const polyvecl *s_0,
+             const polyveck *e)
+{
     memcpy(sk, seed_A, BIT_SEEDBYTES);
     sk += BIT_SEEDBYTES;
     for (int i = 0; i < BIT_K; i++) {
-        pack_poly_b1(sk + i * BIT_POLY_B1_BYTES, &b1->vec[i]);
+        pack_poly_public(sk + i * BIT_POLY_PUBLIC_BYTES, &public_vector->vec[i]);
     }
-    sk += BIT_POLYVECK_B1_BYTES;
+    sk += BIT_POLYVECK_PUBLIC_BYTES;
     memcpy(sk, secret_seed, BIT_SEEDBYTES);
     sk += BIT_SEEDBYTES;
     memcpy(sk, tr, BIT_TRBYTES);
     sk += BIT_TRBYTES;
-
     for (int i = 0; i < BIT_L; ++i) {
         const int32_t *coeffs = s_0->vec[i].coeffs;
         for (int j = 0; j < BIT_N; j += 4) {
-            *sk++ = (unsigned char)((coeffs[j] & 0x03) |
-                                    ((coeffs[j + 1] & 0x03) << 2) |
-                                    ((coeffs[j + 2] & 0x03) << 4) |
-                                    ((coeffs[j + 3] & 0x03) << 6));
+            *sk++ = (unsigned char)((coeffs[j] & 0x03) | ((coeffs[j + 1] & 0x03) << 2) |
+                                    ((coeffs[j + 2] & 0x03) << 4) | ((coeffs[j + 3] & 0x03) << 6));
         }
     }
 
     for (int i = 0; i < BIT_K; i++) {
         const int32_t *coeffs = e->vec[i].coeffs;
         for (int j = 0; j < BIT_N; j += 4) {
-            *sk++ = (unsigned char)((coeffs[j] & 0x03) |
-                                    ((coeffs[j + 1] & 0x03) << 2) |
-                                    ((coeffs[j + 2] & 0x03) << 4) |
-                                    ((coeffs[j + 3] & 0x03) << 6));
+            *sk++ = (unsigned char)((coeffs[j] & 0x03) | ((coeffs[j + 1] & 0x03) << 2) |
+                                    ((coeffs[j + 2] & 0x03) << 4) | ((coeffs[j + 3] & 0x03) << 6));
         }
-    }
-
-    for (int i = 0; i < BIT_K; i++) {
-        pack_poly_b0(sk + i * BIT_POLY_B0_BYTES, &b0->vec[i]);
     }
 }
 
-void unpack_sk(unsigned char *seed_A, polyveck *b1, unsigned char *secret_seed,
-               unsigned char *tr, polyvecl *s_0, polyveck *e, polyveck *b0,
-               const unsigned char *sk) {
+int unpack_sk(unsigned char *seed_A, polyveck *public_vector, unsigned char *secret_seed,
+              unsigned char *tr, polyvecl *s_0, polyveck *e, const unsigned char *sk)
+{
+    const size_t small_offset = 2 * BIT_SEEDBYTES + BIT_POLYVECK_PUBLIC_BYTES + BIT_TRBYTES;
+    if (small2_encoding_invalid(sk + small_offset))
+        return -1;
+
     memcpy(seed_A, sk, BIT_SEEDBYTES);
     sk += BIT_SEEDBYTES;
     for (int i = 0; i < BIT_K; i++) {
-        unpack_poly_b1(&b1->vec[i], sk + i * BIT_POLY_B1_BYTES);
+        if (unpack_poly_public(&public_vector->vec[i], sk + i * BIT_POLY_PUBLIC_BYTES) != 0)
+            return -1;
     }
-    sk += BIT_POLYVECK_B1_BYTES;
+    sk += BIT_POLYVECK_PUBLIC_BYTES;
     memcpy(secret_seed, sk, BIT_SEEDBYTES);
     sk += BIT_SEEDBYTES;
     memcpy(tr, sk, BIT_TRBYTES);
@@ -245,54 +147,247 @@ void unpack_sk(unsigned char *seed_A, polyveck *b1, unsigned char *secret_seed,
         }
     }
 
-    for (int i = 0; i < BIT_K; i++) {
-        unpack_poly_b0(&b0->vec[i], sk + i * BIT_POLY_B0_BYTES);
-    }
+    return 0;
 }
 
-void unpack_pk(unsigned char *seed_A, polyveck *b1, const unsigned char *pk) {
+int unpack_pk(unsigned char *seed_A, polyveck *public_vector, const unsigned char *pk)
+{
     memcpy(seed_A, pk, BIT_SEEDBYTES);
     pk += BIT_SEEDBYTES;
+
     for (int i = 0; i < BIT_K; i++) {
-        unpack_poly_b1(&b1->vec[i], pk + i * BIT_POLY_B1_BYTES);
+        if (unpack_poly_public(&public_vector->vec[i], pk + i * BIT_POLY_PUBLIC_BYTES) != 0)
+            return -1;
     }
+    return 0;
 }
 
-void pack_sig(unsigned char *sig, const polyvecm1 *z1, const polyveck *h,
-              const unsigned char *challenge) {
-    memcpy(sig, challenge, BIT_CHALLENGEBYTES);
-    sig += BIT_CHALLENGEBYTES;
+/* Byte-aligned rANS with a full-support Q16 model.
+ * Response coefficients have eleven centered low bits. */
+#include "../../common/rans_decode.h"
 
-    pack_poly_z0(sig, &z1->vec[0]);
-    sig += BIT_POLY_Z0_BYTES;
+#define RANS_SCALE_BITS 16
+#define RANS_SCALE (1U << RANS_SCALE_BITS)
+#define RANS_BYTE_L (1U << 23)
+#define RANS_TMP_BYTES (2 * BIT_K * BIT_N + 256)
+#define Z_HIGH_MAX ((BIT_RESPONSE_COEFF_BOUND + (1 << (BIT_Z1_LOW_BITS - 1))) >> BIT_Z1_LOW_BITS)
+#define Z_HIGH_MIN (-Z_HIGH_MAX)
+#define Z_HIGH_SYMBOLS (Z_HIGH_MAX - Z_HIGH_MIN + 1)
 
-    for (int i = 0; i < BIT_L; i++) {
-        pack_poly_z1(sig + i * BIT_POLY_Z1_BYTES, &z1->vec[i + 1]);
+#if BIT_L != BIT_K
+#error "The paired rANS decoder requires BIT_L == BIT_K"
+#endif
+
+
+/* Precomputed reciprocal form for byte-aligned rANS encoding. */
+#include "rans_model.h"
+
+static int rans_encode(unsigned char *out, size_t *out_len, const uint8_t *symbols, size_t count,
+                       const rans_enc_symbol *model, unsigned int nsymbols)
+{
+    unsigned char tmp[RANS_TMP_BYTES];
+    unsigned char *ptr = tmp + sizeof(tmp);
+    uint32_t state = RANS_BYTE_L;
+
+    for (size_t i = count; i > 0; i--) {
+        unsigned int symbol = symbols[i - 1];
+        const rans_enc_symbol *sym;
+        uint32_t x, q;
+
+        if (symbol >= nsymbols)
+            return -1;
+        sym = &model[symbol];
+        x = state;
+        while (x >= sym->x_max) {
+            if (ptr == tmp)
+                return -1;
+            *--ptr = (uint8_t)x;
+            x >>= 8;
+        }
+        q = (uint32_t)(((uint64_t)x * sym->rcp_freq) >> 32) >> sym->rcp_shift;
+        state = x + sym->bias + q * sym->cmpl_freq;
     }
-    sig += BIT_POLYVECL_Z1_BYTES;
-
-    for (int i = 0; i < BIT_K; i++) {
-        pack_poly_h(sig, &h->vec[i]);
-        sig += BIT_POLY_H_BASE3_BYTES;
-    }
+    if ((size_t)(ptr - tmp) < 4)
+        return -1;
+    ptr -= 4;
+    store32_le_local(ptr, state);
+    *out_len = (size_t)(tmp + sizeof(tmp) - ptr);
+    memcpy(out, ptr, *out_len);
+    return 0;
 }
 
-int unpack_sig(polyvecm1 *z1, polyveck *h, unsigned char *challenge,
-                const unsigned char *sig) {
-    memcpy(challenge, sig, BIT_CHALLENGEBYTES);
-    sig += BIT_CHALLENGEBYTES;
+static int rans_decode_pair(uint8_t *z_symbols, uint8_t *h_symbols, size_t count,
+                            const unsigned char *z_in, size_t z_len, const unsigned char *h_in,
+                            size_t h_len)
+{
+    const unsigned char *z_ptr = z_in;
+    const unsigned char *h_ptr = h_in;
+    const unsigned char *z_end = z_in + z_len;
+    const unsigned char *h_end = h_in + h_len;
+    uint32_t z_state, h_state;
 
-    unpack_poly_z0(&z1->vec[0], sig);
-    sig += BIT_POLY_Z0_BYTES;
+    if (z_len < 4 || h_len < 4)
+        return -1;
+    z_state = load32_le_local(z_ptr);
+    h_state = load32_le_local(h_ptr);
+    z_ptr += 4;
+    h_ptr += 4;
+    if (z_state < RANS_BYTE_L || z_state >= (RANS_BYTE_L << 8) || h_state < RANS_BYTE_L ||
+        h_state >= (RANS_BYTE_L << 8))
+        return -1;
 
-    for (int i = 0; i < BIT_L; i++) {
-        unpack_poly_z1(&z1->vec[i + 1], sig + i * BIT_POLY_Z1_BYTES);
+    for (size_t i = 0; i < count; i++) {
+        uint32_t z_slot = z_state & (RANS_SCALE - 1);
+        uint32_t h_slot = h_state & (RANS_SCALE - 1);
+        uint32_t z_base = 0, h_base = 0;
+        unsigned int z_symbol, h_symbol;
+
+        z_symbol = rans_find_symbol(z_slot, z_high_freq, z_high_start, z_high_lookup, &z_base);
+        h_symbol = rans_find_symbol(h_slot, h_freq, h_start, h_lookup, &h_base);
+
+        z_symbols[i] = (uint8_t)z_symbol;
+        h_symbols[i] = (uint8_t)h_symbol;
+        z_state = z_high_freq[z_symbol] * (z_state >> RANS_SCALE_BITS) + z_slot - z_base;
+        h_state = h_freq[h_symbol] * (h_state >> RANS_SCALE_BITS) + h_slot - h_base;
+        while (z_state < RANS_BYTE_L && z_ptr < z_end)
+            z_state = (z_state << 8) | *z_ptr++;
+        while (h_state < RANS_BYTE_L && h_ptr < h_end)
+            h_state = (h_state << 8) | *h_ptr++;
     }
-    sig += BIT_POLYVECL_Z1_BYTES;
+    return z_state == RANS_BYTE_L && h_state == RANS_BYTE_L && z_ptr == z_end && h_ptr == h_end
+               ? 0
+               : -1;
+}
 
+int pack_sig(unsigned char *sig, const polyvecm1 *z1, const polyveck *h,
+             const unsigned char *challenge)
+{
+    uint8_t z_high[BIT_L * BIT_N];
+    uint8_t h_symbols[BIT_K * BIT_N];
+    unsigned char enc_z[RANS_TMP_BYTES], enc_h[RANS_TMP_BYTES];
+    size_t z_len, h_len;
+    unsigned char *p = sig;
+
+    for (int i = 0; i < BIT_L + 1; i++)
+        for (int j = 0; j < BIT_N; j++)
+            if (z1->vec[i].coeffs[j] < -BIT_RESPONSE_COEFF_BOUND ||
+                z1->vec[i].coeffs[j] > BIT_RESPONSE_COEFF_BOUND)
+                return -1;
+
+    memset(sig, 0, BIT_SIGNBYTES);
+    memcpy(p, challenge, BIT_CHALLENGEBYTES);
+    p += BIT_CHALLENGEBYTES;
+    pack_poly_z0(p, &z1->vec[0]);
+    p += BIT_POLY_Z0_BYTES;
+
+    {
+        uint64_t low_acc = 0;
+        unsigned int low_bits = 0;
+
+        for (int i = 0; i < BIT_L; i++) {
+            for (int j = 0; j < BIT_N; j++) {
+                int32_t z = z1->vec[i + 1].coeffs[j];
+                uint32_t code = (uint32_t)z & ((1U << BIT_Z1_LOW_BITS) - 1U);
+                int32_t low = (int32_t)(code << (32 - BIT_Z1_LOW_BITS)) >> (32 - BIT_Z1_LOW_BITS);
+                int32_t high = (z - low) >> BIT_Z1_LOW_BITS;
+
+                if (high < Z_HIGH_MIN || high > Z_HIGH_MAX)
+                    return -1;
+                low_acc |= (uint64_t)code << low_bits;
+                low_bits += BIT_Z1_LOW_BITS;
+                while (low_bits >= 8) {
+                    *p++ = (uint8_t)low_acc;
+                    low_acc >>= 8;
+                    low_bits -= 8;
+                }
+                z_high[i * BIT_N + j] = (uint8_t)(high - Z_HIGH_MIN);
+            }
+        }
+        if (low_bits != 0)
+            *p++ = (uint8_t)low_acc;
+    }
     for (int i = 0; i < BIT_K; i++) {
-        if (unpack_poly_h(&h->vec[i], sig) != 0) return -1;
-        sig += BIT_POLY_H_BASE3_BYTES;
+        for (int j = 0; j < BIT_N; j++) {
+            int32_t v = h->vec[i].coeffs[j];
+            if (v < -BIT_H_INF || v > BIT_H_INF)
+                return -1;
+            h_symbols[i * BIT_N + j] = (uint8_t)(v + BIT_H_INF);
+        }
     }
+    if (rans_encode(enc_z, &z_len, z_high, sizeof(z_high), z_high_enc, Z_HIGH_SYMBOLS) != 0 ||
+        rans_encode(enc_h, &h_len, h_symbols, sizeof(h_symbols), h_enc, 2 * BIT_H_INF + 1) != 0)
+        return -1;
+    if (z_len > UINT16_MAX || h_len > UINT16_MAX || z_len + h_len > BIT_SIG_RANS_PAYLOAD_BYTES)
+        return -1;
+
+    store16_le(p, (uint16_t)z_len);
+    store16_le(p + 2, (uint16_t)h_len);
+    p += BIT_SIG_RANS_LENGTH_BYTES;
+    memcpy(p, enc_z, z_len);
+    p += z_len;
+    memcpy(p, enc_h, h_len);
+    return 0;
+}
+
+int unpack_sig(polyvecm1 *z1, polyveck *h, unsigned char *challenge, const unsigned char *sig)
+{
+    uint8_t z_high[BIT_L * BIT_N];
+    uint8_t h_symbols[BIT_K * BIT_N];
+    const unsigned char *p = sig;
+    size_t z_len, h_len, used;
+
+    memcpy(challenge, p, BIT_CHALLENGEBYTES);
+    p += BIT_CHALLENGEBYTES;
+    unpack_poly_z0(&z1->vec[0], p);
+    p += BIT_POLY_Z0_BYTES;
+
+    const unsigned char *low = p;
+    p += BIT_Z1_LOW_BYTES;
+    z_len = load16_le(p);
+    h_len = load16_le(p + 2);
+    p += BIT_SIG_RANS_LENGTH_BYTES;
+    if (z_len < 4 || h_len < 4 || z_len + h_len > BIT_SIG_RANS_PAYLOAD_BYTES)
+        return -1;
+    if (rans_decode_pair(z_high, h_symbols, sizeof(z_high), p, z_len, p + z_len, h_len) != 0)
+        return -1;
+    p += z_len + h_len;
+
+    {
+        uint64_t low_acc = 0;
+        unsigned int low_bits = 0;
+        size_t low_pos = 0;
+
+        for (int i = 0; i < BIT_L; i++) {
+            for (int j = 0; j < BIT_N; j++) {
+                uint32_t code;
+                int32_t low_value;
+                int32_t high = (int32_t)z_high[i * BIT_N + j] + Z_HIGH_MIN;
+
+                while (low_bits < BIT_Z1_LOW_BITS) {
+                    low_acc |= (uint64_t)low[low_pos++] << low_bits;
+                    low_bits += 8;
+                }
+                code = (uint32_t)low_acc & ((1U << BIT_Z1_LOW_BITS) - 1U);
+                low_acc >>= BIT_Z1_LOW_BITS;
+                low_bits -= BIT_Z1_LOW_BITS;
+                low_value = (int32_t)(code << (32 - BIT_Z1_LOW_BITS)) >> (32 - BIT_Z1_LOW_BITS);
+                z1->vec[i + 1].coeffs[j] = high * (1 << BIT_Z1_LOW_BITS) + low_value;
+            }
+        }
+    }
+    for (int i = 0; i < BIT_K; i++)
+        for (int j = 0; j < BIT_N; j++)
+            h->vec[i].coeffs[j] = (int32_t)h_symbols[i * BIT_N + j] - BIT_H_INF;
+
+    for (int i = 0; i < BIT_L + 1; i++)
+        for (int j = 0; j < BIT_N; j++)
+            if (z1->vec[i].coeffs[j] < -BIT_RESPONSE_COEFF_BOUND ||
+                z1->vec[i].coeffs[j] > BIT_RESPONSE_COEFF_BOUND)
+                return -1;
+
+    used = (size_t)(p - sig);
+    for (size_t i = used; i < BIT_SIGNBYTES; i++)
+        if (sig[i] != 0)
+            return -1;
     return 0;
 }

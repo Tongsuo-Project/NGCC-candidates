@@ -1,6 +1,7 @@
 #include "hashkdf.h"
 #include <string.h>
 #include "auxfunc.h"
+#include <stdlib.h>
 
 
 #ifdef USE_SHA3
@@ -43,28 +44,31 @@ void kdf512x4(uint8_t* out0,
 #endif
 
 
-void kdf128(uint8_t *out, int outlen, uint8_t *in, int inlen)
+void kdf128(uint8_t *out, int outlen, uint8_t *in, unsigned long long inlen)
 {
 #ifdef USE_ICCS
-	pseudoXOF(outlen * 8, in, inlen * 8, out);
+	if (pseudoXOF((unsigned long long)outlen * 8, in, inlen * 8, out) != 0)
+		abort();
 #elif defined(USE_SHA3)
 	shake128(out, outlen, in, inlen);
 #endif
 }
 
-void kdf256(uint8_t *out, int outlen, uint8_t *in, int inlen)
+void kdf256(uint8_t *out, int outlen, uint8_t *in, unsigned long long inlen)
 {
 #ifdef USE_ICCS
-	pseudoXOF(outlen * 8, in, inlen * 8, out);
+	if (pseudoXOF((unsigned long long)outlen * 8, in, inlen * 8, out) != 0)
+		abort();
 #elif defined(USE_SHA3)
 	shake256(out, outlen, in, inlen);
 #endif
 }
 
-void kdf512(uint8_t* out, int outlen, uint8_t* in, int inlen)
+void kdf512(uint8_t *out, int outlen, uint8_t *in, unsigned long long inlen)
 {
 #ifdef USE_ICCS
-	pseudoXOF(outlen * 8, in, inlen * 8, out);
+	if (pseudoXOF((unsigned long long)outlen * 8, in, inlen * 8, out) != 0)
+		abort();
 #elif defined(USE_SHA3)
 	shake512(out, outlen, in, inlen);
 #endif
@@ -73,7 +77,8 @@ void kdf512(uint8_t* out, int outlen, uint8_t* in, int inlen)
 void hash256(uint8_t *out, uint8_t *in, int inlen)
 {
 #ifdef USE_ICCS
-	sm3hash(256, in, inlen * 8, out);
+	if (sm3hash(256, in, inlen * 8, out) != 0)
+		abort();
 #else
 	sha3_256(out, in, inlen);
 #endif
@@ -82,7 +87,8 @@ void hash256(uint8_t *out, uint8_t *in, int inlen)
 void hash512(uint8_t *out, uint8_t *in, int inlen)
 {
 #ifdef USE_ICCS
-	pseudohash(512, in, inlen * 8, out);
+	if (pseudohash(512, in, inlen * 8, out) != 0)
+		abort();
 #else
 	sha3_512(out, in, inlen);
 #endif
@@ -91,7 +97,8 @@ void hash512(uint8_t *out, uint8_t *in, int inlen)
 void hash1024(uint8_t* out, uint8_t* in, int inlen)
 {
 #ifdef USE_ICCS
-	pseudohash(1024, in, inlen * 8, out);
+	if (pseudohash(1024, in, inlen * 8, out) != 0)
+		abort();
 #else
 	sha3_1024(out, in, inlen);
 #endif
@@ -100,12 +107,14 @@ void hash1024(uint8_t* out, uint8_t* in, int inlen)
 #ifdef USE_ICCS
 
 void kdf_init(kdfstate* state, const uint8_t* input, int inlen) {
-	init_random_number(state, input, inlen);
+	if (init_random_number(state, input, inlen) != 0)
+		abort();
 }
 
 void kdf_squeezeblocks(uint8_t* output, int nblocks, kdfstate* state)
 {
-	get_random_number(state, output, nblocks * 256);
+	if (get_random_number(state, output, nblocks * 256) != 0)
+		abort();
 }
 #endif
 

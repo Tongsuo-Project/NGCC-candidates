@@ -26,7 +26,7 @@ void poly_frommsg(poly *r, const uint8_t msg[SEED_BYTES]);
 void poly_tomsg(uint8_t msg[SEED_BYTES], const poly *r);
 void poly_ss_getnoise(poly *r,const uint8_t *seed, uint8_t nonce);
 void poly_ee_getnoise(poly *r, const uint8_t *seed, uint8_t nonce);
-void poly_uniform_seed(uint16_t *r, int n, const uint8_t *seed, int seedbytes);
+void poly_uniform_seed(int16_t *r, int n, const uint8_t *seed, int seedbytes);
 void poly_add(poly *r, const poly *a, const poly *b);
 void poly_sub(poly *r, const poly *a, const poly *b);
 void poly_getmontgomery(poly* r);

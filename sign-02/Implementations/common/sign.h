@@ -10,9 +10,6 @@
 #include <stdint.h>
 #include "params.h"
 
-
-
-
 int bit_sig_keygen(unsigned char *pk, unsigned long long *pk_len_bytes, unsigned char *sk,
                    unsigned long long *sk_len_bytes);
 

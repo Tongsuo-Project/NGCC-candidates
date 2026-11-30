@@ -16,8 +16,8 @@ void owcpa_keypair(uint8_t *pk,
   poly a;
   poly e, pkpv, skpv;
   uint8_t buf[SEED_BYTES+SEED_BYTES];
-  uint8_t *noiseseed = buf;
-  uint8_t *publicseed = buf + SEED_BYTES;
+  uint8_t *noiseseed = buf + SEED_BYTES;
+  uint8_t *publicseed = buf;
 
   randombytes(buf, SEED_BYTES);
 
@@ -53,7 +53,7 @@ void owcpa_enc(uint8_t *c,
 
   unpack_pk(&pkpv, seed, pk);
 
-  poly_frommsg(&k, m); // 0 <= output < (Q+1)/2
+  poly_frommsg(&k, m); // output is 0 or (Q+1)/2
 
   poly_ntt(&pkpv);
 
@@ -77,7 +77,7 @@ void owcpa_enc(uint8_t *c,
   poly_invntt(&v);
 
   poly_add(&v, &v, &e2);// less than Q in absolute value
-  poly_sub(&v, &v, &k);// -2*Q < output <  (Q+1)/2
+  poly_add(&v, &v, &k);// -2*Q < output < 2*Q
 
   //reduce to [0,PARAM_Q)
   poly_caddq2(&v);
@@ -101,7 +101,7 @@ void owcpa_dec(uint8_t *m,const uint8_t *c,const uint8_t *sk)
   poly_getmontgomery(&mp);
 
   poly_invntt(&mp);
-  poly_sub(&mp, &mp, &v);
+  poly_sub(&mp, &v, &mp);
   //reduce to [0,PARAM_Q)
   poly_caddq2(&mp);
   poly_tomsg(m, &mp);

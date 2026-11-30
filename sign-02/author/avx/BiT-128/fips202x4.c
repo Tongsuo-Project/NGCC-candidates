@@ -9,7 +9,6 @@
 #include <string.h>
 #include "fips202.h"
 #include "fips202x4.h"
-#include "../common/xof_permutation_count.h"
 
 static const uint64_t KeccakF_RoundConstants[24] = {
   0x0000000000000001ULL, 0x0000000000008082ULL,
@@ -50,8 +49,6 @@ static void keccakx4_absorb_once(__m256i s[25],
       pos += 8;
     }
     inlen -= r;
-
-    bit_xof_count_x4_permutation();
     f1600x4(s, KeccakF_RoundConstants);
   }
 
@@ -92,7 +89,6 @@ static void keccakx4_squeezeblocks(uint8_t *out0,
     __m128i t;
 
   while(nblocks > 0) {
-    bit_xof_count_x4_permutation();
     f1600x4(s, KeccakF_RoundConstants);
     for(i=0; i < r/8; ++i) {
       t = _mm256_castsi256_si128(s[i]);
@@ -119,7 +115,6 @@ static void keccakx4_squeezeblocks_vec(__m256i *out,
   unsigned int i;
 
   while(nblocks > 0) {
-    bit_xof_count_x4_permutation();
     f1600x4(s, KeccakF_RoundConstants);
     for(i=0; i < r/8; ++i) {
       out[i] = s[i];
@@ -179,7 +174,6 @@ void shake256x4_squeezeblocks_vec(__m256i *buf,
 
 void shake256x4_squeezeblock_state(keccakx4_state *state)
 {
-  bit_xof_count_x4_permutation();
   f1600x4(state->s, KeccakF_RoundConstants);
 }
 

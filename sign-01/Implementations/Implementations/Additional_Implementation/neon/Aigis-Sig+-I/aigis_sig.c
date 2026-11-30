@@ -16,7 +16,7 @@ int main(void)
 {
   unsigned int i;
   int ret;
-  int32_t mlen=MLEN, smlen;
+	size_t mlen=MLEN, smlen;
   unsigned char m[64];
   unsigned char sm[SIG_BYTES + 32];
   unsigned char pk[SIG_PUBLICKEYBYTES +32];

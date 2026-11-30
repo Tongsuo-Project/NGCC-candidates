@@ -16,6 +16,25 @@
 #include "sample.h"
 
 
+#ifdef USE_ICCS
+static int iccs_hash_mu(uint8_t *out, const uint8_t *tr, const uint8_t *m, size_t mlen)
+{
+	uint8_t *input;
+
+	if (mlen > SIZE_MAX - CRHBYTES)
+		return -1;
+	input = malloc(CRHBYTES + mlen);
+	if (input == NULL)
+		return -1;
+	memcpy(input, tr, CRHBYTES);
+	if (mlen != 0)
+		memcpy(input + CRHBYTES, m, mlen);
+	KDF(out, CRHBYTES, input, CRHBYTES + mlen);
+	free(input);
+	return 0;
+}
+#endif
+
 /*************************************************
  * generate a pair of public key pk and secret key sk,
  * where pk = rho|t1
@@ -72,11 +91,11 @@ int32_t msig_keygen(uint8_t *pk, uint8_t *sk)
  * create a signature sm on message m, where
  * sm = z|h|c
  **************************************************/
-int32_t msig_sign(uint8_t *sk, uint8_t *m, int32_t mlen, uint8_t *sm, int32_t *smlen)
+int32_t msig_sign(uint8_t *sk, uint8_t *m, size_t mlen, uint8_t *sm, size_t *smlen)
 {
 	int i, n;
 	uint8_t rho[SEEDBYTES], cseed[SEEDBYTES];
-	uint8_t *buf, *key, *hashpk;
+	uint8_t buf[SEEDBYTES + CRHBYTES], *key, *hashpk;
 	uint16_t nonce = 0;
 	poly c, ct;
 	polyvecl mat[PARAM_K], y, yhat, z, cs1;
@@ -88,20 +107,25 @@ int32_t msig_sign(uint8_t *sk, uint8_t *m, int32_t mlen, uint8_t *sm, int32_t *s
 	if (smlen == NULL)
 		return -1;
 	*smlen = 0;
-	if (mlen < 0 || mlen > SIG_MAX_MESSAGE_BYTES)
+	if (sk == NULL || sm == NULL || mlen > SIG_MAX_MESSAGE_BYTES ||
+	    (m == NULL && mlen != 0))
 		return -1;
 
-	buf = (uint8_t *)malloc(SEEDBYTES + CRHBYTES + mlen);
-	if (buf == NULL)
-		return -1;
 	key = buf;
 	hashpk = &buf[SEEDBYTES];
 	unpack_sk(rho, key, hashpk, s1_table, s2_table, &t0, sk);
 
-	for (i = 0; i < mlen; i++)
-		buf[SEEDBYTES + CRHBYTES + i] = m[i];
-
-	KDF(hashpk, CRHBYTES, hashpk, CRHBYTES + mlen);
+#ifdef USE_SHA3
+	keccak_state state;
+	KDF_INC_INIT(&state);
+	KDF_INC_ABSORB(&state, hashpk, CRHBYTES);
+	KDF_INC_ABSORB(&state, m, mlen);
+	KDF_INC_FINALIZE(&state);
+	KDF_INC_SQUEEZE(hashpk, CRHBYTES, &state);
+#elif defined(USE_ICCS)
+	if (iccs_hash_mu(hashpk, hashpk, m, mlen) != 0)
+		return -1;
+#endif
 
 	expand_mat(mat, rho);
 
@@ -144,27 +168,23 @@ rej:
 
 	if (pack_sig(sm, &z, cseed, &h) < 0) {
 		*smlen = 0;
-		free(buf);
 		return -1;
 	} 
 	*smlen = SIG_MAX_SIZE_PACKED;
-	free(buf);
 	return 0;
 }
 
-int32_t msig_verf(uint8_t *pk,
-				  uint8_t *sm, int32_t smlen,
-				  uint8_t *m, int32_t mlen)
+int32_t msig_verf(uint8_t *pk, uint8_t *sm, size_t smlen, uint8_t *m, size_t mlen)
 {
 	int i;
 	uint8_t rho[SEEDBYTES], cseed[SEEDBYTES], tcseed[SEEDBYTES];
-	uint8_t *buf;
+	uint8_t buf[CRHBYTES];
 	poly c, chat;
 	polyvecl mat[PARAM_K], z;
 	polyveck t1, w1, h, tmp1, tmp2, tmp3;
-	int ret = 1;
 
-	if (smlen != SIG_MAX_SIZE_PACKED || mlen < 0 || mlen > SIG_MAX_MESSAGE_BYTES)
+	if (pk == NULL || sm == NULL || smlen != SIG_MAX_SIZE_PACKED || mlen > SIG_MAX_MESSAGE_BYTES ||
+	    (m == NULL && mlen != 0))
 		return 1;
 
 	unpack_pk(rho, &t1, pk);
@@ -173,14 +193,18 @@ int32_t msig_verf(uint8_t *pk,
 	if (polyvecl_chknorm(&z, GAMMA1 - BETA1))
 		return 1;
 
-	buf = (uint8_t *)malloc(CRHBYTES + mlen);
-	if (buf == NULL)
-		return 1;
-	for (i = 0; i < mlen; i++)
-		buf[CRHBYTES + i] = m[i];
-
 	KDF(buf, CRHBYTES, pk, SIG_PUBLICKEYBYTES);
-	KDF(buf, CRHBYTES, buf, CRHBYTES + mlen);
+#ifdef USE_SHA3
+	keccak_state state;
+	KDF_INC_INIT(&state);
+	KDF_INC_ABSORB(&state, buf, CRHBYTES);
+	KDF_INC_ABSORB(&state, m, mlen);
+	KDF_INC_FINALIZE(&state);
+	KDF_INC_SQUEEZE(buf, CRHBYTES, &state);
+#elif defined(USE_ICCS)
+	if (iccs_hash_mu(buf, buf, m, mlen) != 0)
+		return 1;
+#endif
 
 	expand_mat(mat, rho);
 
@@ -199,16 +223,12 @@ int32_t msig_verf(uint8_t *pk,
 
 	for (i = 0; i < SEEDBYTES; ++i)
 		if (cseed[i] != tcseed[i]) 
-			goto cleanup;
+			return 1;
 			
 	polyveck_subw(&tmp2, &tmp1, &w1);
 	polyveck_cmodq(&tmp2);
 	if (polyveck_chknorm(&tmp2, GAMMA3))
-		goto cleanup;
+		return 1;
 
-	ret = 0;
-
-	cleanup:
-	free(buf);
-	return ret;
+	return 0;
 }

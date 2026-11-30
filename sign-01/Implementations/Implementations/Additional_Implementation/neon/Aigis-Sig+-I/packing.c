@@ -228,6 +228,8 @@ void polyt0_unpack(poly *r, const uint8_t *a)
 	int i;
 	__m256i tmp;
 	int pos;
+	uint8_t input[32];
+	int available;
 
 	const __m256i d8x = _mm256_set1_epi32(1 << (PARAM_D - 1));
 #if PARAM_D == 13
@@ -251,7 +253,12 @@ void polyt0_unpack(poly *r, const uint8_t *a)
 	pos = 0;
 	for (i = 0; i < PARAM_N; i += 8)
 	{
-		tmp = _mm256_loadu_si256((__m256i *)&a[pos]);
+		available = POLT0_SIZE_PACKED - pos;
+		memset(input, 0, sizeof(input));
+		if (available > (int)sizeof(input))
+			available = (int)sizeof(input);
+		memcpy(input, a + pos, (size_t)available);
+		tmp = _mm256_loadu_si256((__m256i *)input);
 		tmp = _mm256_permutevar8x32_epi32(tmp, permu);
 		tmp = _mm256_shuffle_epi8(tmp, idx8);
 		tmp = _mm256_srlv_epi32(tmp, shift);
@@ -387,6 +394,8 @@ int unpack6bits_avx2(uint32_t *t, uint8_t *sm, int k)
 	int i,j;
 	int len = (k * 6 + 7) / 8;
 	__m256i f;
+	uint8_t input[32];
+	int available;
 
 	const __m256i mask = _mm256_set1_epi32(0x3f);
 	const __m256i offset = _mm256_set_epi32(18,12,6,0,18,12,6,0);
@@ -396,7 +405,12 @@ int unpack6bits_avx2(uint32_t *t, uint8_t *sm, int k)
 
 	for (i = 0; i < k >> 3; i++)
 	{
-		f = _mm256_loadu_si256(sm + i * 6);
+		available = len - i * 6;
+		memset(input, 0, sizeof(input));
+		if (available > (int)sizeof(input))
+			available = (int)sizeof(input);
+		memcpy(input, sm + i * 6, (size_t)available);
+		f = _mm256_loadu_si256(input);
 		f = _mm256_permute4x64_epi64(f, 0x00);
 		f = _mm256_shuffle_epi8(f, idx1);
 		f = _mm256_srlv_epi32(f, offset);
@@ -404,7 +418,12 @@ int unpack6bits_avx2(uint32_t *t, uint8_t *sm, int k)
 		_mm256_store_si256(t + i * 8, f);
 	}
 	if(k & 0x7) {
-		f = _mm256_loadu_si256(sm + i * 6);
+		available = len - i * 6;
+		memset(input, 0, sizeof(input));
+		if (available > (int)sizeof(input))
+			available = (int)sizeof(input);
+		memcpy(input, sm + i * 6, (size_t)available);
+		f = _mm256_loadu_si256(input);
 		f = _mm256_permute4x64_epi64(f, 0x00);
 		f = _mm256_shuffle_epi8(f, idx1);
 		f = _mm256_srlv_epi32(f, offset);

@@ -28,7 +28,9 @@ void poly_decompress10(poly *r, const uint8_t *a) {
 	const __m256i shift = _mm256_set_epi32(7, 3, 7, 3, 7, 3, 7, 3);
 
 	for (i = 0; i < PARAM_N / 16; i++) {
-		d0 = _mm256_loadu_si256((__m256i *) &a[20 * i]);
+		uint8_t block[32] = {0};
+		memcpy(block, &a[20 * i], 20);
+		d0 = _mm256_loadu_si256((const __m256i *)block);
 		d1 = _mm256_permutevar8x32_epi32(d0, permu);
 		d1 = _mm256_shuffle_epi8(d1, idx8);
 
@@ -60,7 +62,9 @@ void polyvec_decompress10(polyvec *r, const uint8_t *a)
 	{
 		for (i = 0; i < PARAM_N / 16; i++)
 		{
-			d0 = _mm256_loadu_si256((__m256i *)&a[20 * i]);
+			uint8_t block[32] = {0};
+			memcpy(block, &a[20 * i], 20);
+			d0 = _mm256_loadu_si256((const __m256i *)block);
 			d1 = _mm256_permutevar8x32_epi32(d0, permu);
 			d1 = _mm256_shuffle_epi8(d1, idx8);
 
@@ -90,7 +94,7 @@ void poly_compress10(uint8_t *r, const poly *a) {
 	10, 9, 8, 4, 3, 2, 1, 0);
 	for (int i = 0; i < PARAM_N /16; i++)
 	{
-		f2 = _mm256_load_si256(a->coeffs+i*16);
+		f2 = _mm256_load_si256((const __m256i *)(a->coeffs+i*16));
 		f0 = _mm256_cvtepi16_epi32(_mm256_castsi256_si128(f2));
 		f1 = _mm256_cvtepi16_epi32(_mm256_extracti128_si256(f2,1));
 

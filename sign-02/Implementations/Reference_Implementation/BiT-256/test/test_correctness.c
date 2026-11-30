@@ -30,7 +30,6 @@ Engineering, CAS School of Cyber Security, University of Chinese Academy of Scie
 #error "BiT-256 signature size does not match the parameter set"
 #endif
 
-#if BIT_USE_SHAKE
 #define XOF_TEST_BYTES (3 * SHAKE128_RATE + 37)
 static int test_xof128_stream_wrapper(void)
 {
@@ -63,7 +62,6 @@ static int test_xof128_stream_wrapper(void)
     bit_xof128_zeroize(&st);
     return memcmp(actual, expected, sizeof(expected));
 }
-#endif
 
 static void make_hint_scalar(polyveck *h, const polyveck *w1, const polyveck *w, const polyveck *z2,
                              const poly *c, uint8_t b)
@@ -502,14 +500,12 @@ int main(void)
         printf("PASS: rANS lookup intervals\n");
     }
 
-#if BIT_USE_SHAKE
     if (test_xof128_stream_wrapper() != 0) {
         printf("FAIL: xof128 stream wrapper\n");
         failures++;
     } else {
         printf("PASS: xof128 stream wrapper\n");
     }
-#endif
 
     if (test_public_key_wire_format() != 0) {
         printf("FAIL: canonical public-key encoding\n");

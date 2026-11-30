@@ -26,9 +26,9 @@ void polyvecl_ntt(polyvecl *v) {
 }
 void polyvecl_uniform_gamma1(polyvecl* v, unsigned char* seed, unsigned int nonce)
 {
-#if defined(KDF_AVX) && !defined(USE_NICCS_API)
+#if defined(USE_SHA3) && !defined(USE_ICCS)
 	int i;
-	unsigned char inbuf[4][SEEDBYTES + CRHBYTES + 2];
+	unsigned char inbuf[4][SEEDBYTES + CRHBYTES + 2] = {0};
 	unsigned char outbuf[4][SZBITS * PARAM_N / 8];
 	for (i = 0; i < SEEDBYTES + CRHBYTES; ++i)
 	{
@@ -103,9 +103,9 @@ void polyvecl_uniform_gamma1(polyvecl* v, unsigned char* seed, unsigned int nonc
 
 void polyvecl_uniform_eta1(polyvecl* v, unsigned char* seed, unsigned int nonce)
 {
-#if defined(KDF_AVX) && !defined(USE_NICCS_API)
+#if defined(USE_SHA3) && !defined(USE_ICCS)
 	int i;
-	ALIGN(32) unsigned char inbuf[4][SEEDBYTES + 1];
+	ALIGN(32) unsigned char inbuf[4][SEEDBYTES + 1] = {0};
 	ALIGN(32) unsigned char outbuf[4][REJ_ETA1_BYTES + KDF_RATE];
 	int nblock = (REJ_ETA1_BYTES + KDF_RATE - 1) / KDF_RATE;
 	int len = nblock * KDF_RATE;
@@ -249,9 +249,9 @@ void polyveck_shiftl(polyveck *v, unsigned int k) {
 }
 void polyveck_uniform_eta2(polyveck* v, unsigned char* seed, unsigned int nonce)
 {
-#if defined(KDF_AVX) && !defined(USE_NICCS_API)
+#if defined(USE_SHA3) && !defined(USE_ICCS)
 	int i;
-	ALIGN(32) unsigned char inbuf[4][SEEDBYTES + 1];
+	ALIGN(32) unsigned char inbuf[4][SEEDBYTES + 1] = {0};
 	ALIGN(32) unsigned char outbuf[4][REJ_ETA2_BYTES + KDF_RATE];
 	int nblock = (REJ_ETA2_BYTES + KDF_RATE - 1) / KDF_RATE;
 	int len = nblock * KDF_RATE;

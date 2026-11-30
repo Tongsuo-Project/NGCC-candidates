@@ -27,13 +27,17 @@ void polyvec_compress9(uint8_t *r, const polyvec *a)
 {
 	int i, j, k;
 	uint16_t t[8];
+	uint32_t d0;
 	uint16_t cpbytes = ((PARAM_N * 9) >> 3);//the bytes for storing a polynomial in compressed form
 	for (i = 0; i<PARAM_K; i++)
 	{
 		for (j = 0; j<PARAM_N / 8; j++)
 		{
-			for (k = 0; k<8; k++)
-				t[k] = ((((uint32_t)a->vec[i].coeffs[8 * j + k] << 9) + PARAM_Q / 2) / PARAM_Q) & 0x1ff;
+			for (k = 0; k<8; k++) {
+				d0 = ((uint32_t)a->vec[i].coeffs[8 * j + k] << 9) + PARAM_Q / 2;
+				d0 += (uint32_t)(((uint64_t)d0 * 966366) >> 22);
+				t[k] = (d0 >> 12) & 0x1ff;
+			}
 
 			r[9 * j + 0] = t[0] & 0xff;
 			r[9 * j + 1] = (t[0] >> 8) | ((t[1] & 0x7f) << 1);
@@ -52,9 +56,14 @@ void polyvec_compress9(uint8_t *r, const polyvec *a)
 void poly_compress10(uint8_t *r, const poly *a) {
 	int i, j, k;
 	uint16_t t[4];
+	uint32_t d0;
+	// Match AVX2 division by 3329: (x + ((x * 966366) >> 22)) >> 12.
 	for (j = 0; j < PARAM_N / 4; j++) {
-		for (k = 0; k < 4; k++) t[k] = ((((uint32_t) a->coeffs[4 * j + k] << 10) + PARAM_Q / 2) / PARAM_Q) &
-		                               0x3ff;
+		for (k = 0; k < 4; k++) {
+			d0 = ((uint32_t)a->coeffs[4 * j + k] << 10) + PARAM_Q / 2;
+			d0 += (uint32_t)(((uint64_t)d0 * 966366) >> 22);
+			t[k] = (d0 >> 12) & 0x3ff;
+		}
 
 		r[5 * j + 0] = t[0] & 0xff;
 		r[5 * j + 1] = (t[0] >> 8) | ((t[1] & 0x3f) << 2);
@@ -67,13 +76,17 @@ void polyvec_compress10(uint8_t *r, const polyvec *a)
 {
 	int i, j, k;
 	uint16_t t[4];
+	uint32_t d0;
 	uint16_t cpbytes = ((PARAM_N * 10) >> 3);//the bytes for storing a polynomial in compressed form
 	for (i = 0; i<PARAM_K; i++)
 	{
 		for (j = 0; j<PARAM_N / 4; j++)
 		{
-			for (k = 0; k<4; k++)
-				t[k] = ((((uint32_t)a->vec[i].coeffs[4 * j + k] << 10) + PARAM_Q / 2) / PARAM_Q) & 0x3ff;
+			for (k = 0; k<4; k++) {
+				d0 = ((uint32_t)a->vec[i].coeffs[4 * j + k] << 10) + PARAM_Q / 2;
+				d0 += (uint32_t)(((uint64_t)d0 * 966366) >> 22);
+				t[k] = (d0 >> 12) & 0x3ff;
+			}
 
 			r[5 * j + 0] = t[0] & 0xff;
 			r[5 * j + 1] = (t[0] >> 8) | ((t[1] & 0x3f) << 2);
@@ -233,26 +246,12 @@ void polyvec_add(polyvec *r, const polyvec *a, const polyvec *b)
 }
 void polyvec_ss_getnoise(polyvec *r, const uint8_t *seed, uint8_t nonce)
 {
-	uint8_t buf[ETAS_BYTES];
-	uint8_t extseed[SEED_BYTES + 1];
-	int i;
-	nonce = 0;
-
-	memcpy(extseed, seed, SEED_BYTES);
-
-	extseed[SEED_BYTES] = 0;
-	KDF(buf,sizeof(buf),extseed,SEED_BYTES+1);
-	cbd_etas(&r->vec[i], buf);
+    for (int i = 0; i < PARAM_K; i++)
+        poly_ss_getnoise(&r->vec[i], seed, (uint8_t)(nonce + i));
 }
+
 void polyvec_ee_getnoise(polyvec *r, const uint8_t *seed, uint8_t nonce)
 {
-	uint8_t buf[ETAE_BYTES];
-	uint8_t extseed[SEED_BYTES + 1];
-	int i;
-
-	memcpy(extseed, seed, SEED_BYTES);
-
-	extseed[SEED_BYTES] = 1;
-	KDF(buf, sizeof(buf), extseed, SEED_BYTES + 1);
-	cbd_etae(&r->vec[i], buf);
+    for (int i = 0; i < PARAM_K; i++)
+        poly_ee_getnoise(&r->vec[i], seed, (uint8_t)(nonce + i));
 }

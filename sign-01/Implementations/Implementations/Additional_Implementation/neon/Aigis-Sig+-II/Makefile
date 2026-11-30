@@ -17,7 +17,7 @@ all: $(SPEED_TARGETS) $(KAT_TARGETS)
 
 keccak4x/KeccakP-1600-times4-SIMD256.o: keccak4x/KeccakP-1600-times4-SIMD256.c \
   keccak4x/align.h keccak4x/brg_endian.h keccak4x/KeccakP-1600-times4-SnP.h \
-  keccak4x/KeccakP-1600-unrolling.macros keccak4x/SIMD256-config.h
+  keccak4x/KeccakP-1600-unrolling.macros keccak4x/SIMD256-config.h FORCE
 	$(CC) $(CFLAGS) -c $< -o $@
 
 speed128_sha3: $(SOURCES) $(RANDOM) aigis_sig.c \
@@ -39,13 +39,13 @@ speed512_sha3: $(SOURCES) $(RANDOM) aigis_sig.c \
 	  speed.c cpucycles.c -o $@
 	  
 PQCgenKAT_sign128_iccs: KAT_SIG.c $(SOURCES) $(HEADERS) $(DRANDOM)
-	$(CC) $(CFLAGS) -DPARAMS=1 -DUSE_NICCS_API $(SOURCES) $(DRANDOM) KAT_SIG.c -o $@
+	$(CC) $(CFLAGS) -DPARAMS=1 -DUSE_ICCS $(SOURCES) $(DRANDOM) KAT_SIG.c -o $@
 
 PQCgenKAT_sign256_iccs: KAT_SIG.c $(SOURCES) $(HEADERS) $(DRANDOM)
-	$(CC) $(CFLAGS) -DPARAMS=2 -DUSE_NICCS_API $(SOURCES) $(DRANDOM) KAT_SIG.c -o $@
+	$(CC) $(CFLAGS) -DPARAMS=2 -DUSE_ICCS $(SOURCES) $(DRANDOM) KAT_SIG.c -o $@
 
 PQCgenKAT_sign512_iccs: KAT_SIG.c $(SOURCES) $(HEADERS) $(DRANDOM)
-	$(CC) $(CFLAGS) -DPARAMS=3 -DUSE_NICCS_API $(SOURCES) $(DRANDOM) KAT_SIG.c -o $@
+	$(CC) $(CFLAGS) -DPARAMS=3 -DUSE_ICCS $(SOURCES) $(DRANDOM) KAT_SIG.c -o $@
 
 
 
@@ -58,7 +58,9 @@ KAT: $(KAT_TARGETS)
 	@echo "generate kat files..."
 	./$(KAT_TARGETS)
 
-.PHONY: clean SPEED KAT all
+.PHONY: clean SPEED KAT all FORCE
+
+FORCE:
 
 clean:
 	-rm $(SPEED_TARGETS)

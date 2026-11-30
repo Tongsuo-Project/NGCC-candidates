@@ -92,6 +92,22 @@ static inline void _mm256_store_si256(void *p, __m256i a) {
 }
 static inline void _mm256_storeu_si256(void *p, __m256i a) { _mm256_store_si256(p,a); }
 
+/* Short unaligned loads read exactly 2/4 bytes and zero the upper lanes. */
+static inline __m128i _mm_loadu_si16(const void *p) {
+    uint16_t value;
+    memcpy(&value, p, sizeof(value));
+    return vreinterpretq_s8_u16(vsetq_lane_u16(value, vdupq_n_u16(0), 0));
+}
+static inline __m128i _mm_loadu_si32(const void *p) {
+    uint32_t value;
+    memcpy(&value, p, sizeof(value));
+    return vreinterpretq_s8_u32(vsetq_lane_u32(value, vdupq_n_u32(0), 0));
+}
+/* Interleave the low two 32-bit lanes: a0, b0, a1, b1. */
+static inline __m128i _mm_unpacklo_epi32(__m128i a, __m128i b) {
+    return vreinterpretq_s8_s32(vzip1q_s32(AS_S32(a), AS_S32(b)));
+}
+
 static inline __m128i _mm_loadu_si128(const void *p) { return vld1q_s8((const int8_t*)p); }
 static inline __m128i _mm_load_si128(const void *p)  { return vld1q_s8((const int8_t*)p); }
 static inline void _mm_storeu_si128(void *p, __m128i a) { vst1q_s8((int8_t*)p,a); }
@@ -465,12 +481,12 @@ static inline __m256i _mm256_broadcastq_epi64(__m128i a) {
 /* ================================================================== */
 /*  MOVEMASK / TESTZ                                                   */
 /* ================================================================== */
-static inline int _mm256_movemask_epi8(__m256i a) {
+static inline uint32_t _mm256_movemask_epi8(__m256i a) {
     uint8_t buf[32];
     vst1q_u8(buf,    AS_U8(a.lo));
     vst1q_u8(buf+16, AS_U8(a.hi));
-    int r = 0;
-    for (int i=0;i<32;i++) r |= ((buf[i]>>7)<<i);
+    uint32_t r = 0;
+    for (int i=0;i<32;i++) r |= ((uint32_t)(buf[i] >> 7) << i);
     return r;
 }
 static inline int _mm256_testz_si256(__m256i a, __m256i b) {
@@ -527,7 +543,7 @@ static inline __m256i _mm256_broadcast_sd_impl(const void *p) {
 static inline uint64_t _pdep_u64(uint64_t val, uint64_t mask) {
     uint64_t res = 0;
     for (uint64_t bb = 1; mask; bb += bb) {
-        if (val & bb) res |= mask & (uint64_t)(-(int64_t)mask);
+        if (val & bb) res |= mask & (UINT64_C(0) - mask);
         mask &= mask - 1;
     }
     return res;
@@ -535,7 +551,7 @@ static inline uint64_t _pdep_u64(uint64_t val, uint64_t mask) {
 static inline uint64_t _pext_u64(uint64_t val, uint64_t mask) {
     uint64_t res = 0, bb = 1;
     while (mask) {
-        if (val & (mask & (uint64_t)(-(int64_t)mask))) res |= bb;
+        if (val & (mask & (UINT64_C(0) - mask))) res |= bb;
         mask &= mask - 1; bb += bb;
     }
     return res;

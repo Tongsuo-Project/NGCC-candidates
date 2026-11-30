@@ -31,7 +31,7 @@ The tree currently has **76** scheme directories (41 KEM, 33 signature, 2 key ex
 
 | ID | Algorithm | Source kind | Source | Catalog as-of | SHA-256 (short) |
 | --- | --- | --- | --- | --- | --- |
-| `kem-01` | Aigis-Enc+ | Latest author revision | [Aigis-Enc.zip](https://list.niccs.org.cn/archives/list/pkcforum@list.niccs.org.cn/message/GGSOU5DK46JKEP27W2B3KRRAJWCW7CLZ/attachment/4/Aigis-Enc.zip) | 2026-10-20 | `c8c633aa1ae8` |
+| `kem-01` | Aigis-Enc+ | Latest author revision | [Aigis-Enc+_ref_v1.0.2.tar.gz](https://aigis.team/codes/Aigis-Enc/v1.0.2/Aigis-Enc+_ref_v1.0.2.tar.gz) | 2026-11-30 | `86b916ff61a0` |
 | `kem-02` | Amoeba | Official Round-1 package | [Amoeba.zip](https://www.niccs.org.cn/niccs/Proposal/Public-Key%20Cryptographic%20Algorithms/Round%201%20candidates/Amoeba.zip) | 2026-10-20 | `719c438a30cc` |
 | `kem-03` | BAG-Loong | Official Round-1 package | [BAG-Loong.zip](https://www.niccs.org.cn/niccs/Proposal/Public-Key%20Cryptographic%20Algorithms/Round%201%20candidates/BAG-Loong.zip) | 2026-10-20 | `2795fd57d3d0` |
 | `kem-04` | BAG-Piglet | Official Round-1 package | [BAG-Piglet.zip](https://www.niccs.org.cn/niccs/Proposal/Public-Key%20Cryptographic%20Algorithms/Round%201%20candidates/BAG-Piglet.zip) | 2026-10-20 | `31afe1f2f4e9` |
@@ -79,14 +79,14 @@ The tree currently has **76** scheme directories (41 KEM, 33 signature, 2 key ex
 
 | ID | Algorithm | Source kind | Source | Catalog as-of | SHA-256 (short) |
 | --- | --- | --- | --- | --- | --- |
-| `sign-01` | Aigis-Sig+ | Latest author revision | [Aigis-sig_Implementations_v1.0.1.zip](https://list.niccs.org.cn/archives/list/pkcforum@list.niccs.org.cn/message/2BWLA2SMHII22YXJM6EWHVGE26WKG2PG/attachment/4/Aigis-sig_Implementations_v1.0.1.zip) | 2026-10-20 | `0b135bc02513` |
-| `sign-02` | BiT | Latest author revision | [BiT-20261012.zip](https://light-lattice.org/bit/implementations/20261012/BiT-20261012.zip) | 2026-10-20 | `f798dc3ca559` |
+| `sign-01` | Aigis-Sig+ | Latest author revision | [Aigis-sig+_ref_v1.0.2.tar.gz](https://aigis.team/codes/Aigis-sig/v1.0.2/Aigis-sig+_ref_v1.0.2.tar.gz) | 2026-11-30 | `45f43eaadfb2` |
+| `sign-02` | BiT | Latest author revision | [BiT-20261106.zip](https://light-lattice.org/bit/implementations/20261106/BiT-20261106.zip) | 2026-11-30 | `78c81637e99c` |
 | `sign-03` | cedrus+c | Latest author revision | [GitHub commit 81e737ebee39](https://github.com/zhong-h/CEDRUSPLUSC-SM3/commit/81e737ebee3985c19ea052a6f958d536fd6d44ca) | 2026-10-20 | `5ddc4cd733d2` |
 | `sign-04` | cedrus-α | Official Round-1 package | [cedrus-α.zip](https://www.niccs.org.cn/niccs/Proposal/Public-Key%20Cryptographic%20Algorithms/Round%201%20candidates/cedrus-%CE%B1.zip) | 2026-10-20 | `b90559ca94bd` |
 | `sign-05` | Chinith | Latest author revision | [GitHub commit a07ae2984e4f](https://github.com/AntCPLab/Chinith/commit/a07ae2984e4f8b051afe3a40563c639d0d03d0b4) | 2026-11-02 | `36937240efd8` |
 | `sign-06` | COMPASS-SIG | Official Round-1 package | [COMPASS-SIG.zip](https://www.niccs.org.cn/niccs/Proposal/Public-Key%20Cryptographic%20Algorithms/Round%201%20candidates/COMPASS-SIG.zip) | 2026-10-20 | `ce88066506fe` |
 | `sign-07` | CS | Official Round-1 package | [CS.zip](https://www.niccs.org.cn/niccs/Proposal/Public-Key%20Cryptographic%20Algorithms/Round%201%20candidates/CS.zip) | 2026-10-20 | `c790d31cd4a2` |
-| `sign-08` | DARTS | Latest author revision | [GitHub commit 98687cf6910c](https://github.com/MathEternal/DARTS-NGCC/commit/98687cf6910c1409d188464c9ceff69cbf409cc4) | 2026-10-31 | `6974090d6b1c` |
+| `sign-08` | DARTS | Latest author revision | [GitHub commit bc1182b1a030](https://github.com/MathEternal/DARTS-NGCC/commit/bc1182b1a03063ee1abff191b1c545d9ec26e95e) | 2026-11-30 | `61ca42a35109` |
 | `sign-09` | DOVE | Official Round-1 package | [DOVE.zip](https://www.niccs.org.cn/niccs/Proposal/Public-Key%20Cryptographic%20Algorithms/Round%201%20candidates/DOVE.zip) | 2026-10-20 | `19169e545f6a` |
 | `sign-10` | Facto-DSA | Official Round-1 package | [Facto-DSA.zip](https://www.niccs.org.cn/niccs/Proposal/Public-Key%20Cryptographic%20Algorithms/Round%201%20candidates/Facto-DSA.zip) | 2026-10-20 | `b3de38fcc2d9` |
 | `sign-11` | Flextree | Official Round-1 package | [Flextree.zip](https://www.niccs.org.cn/niccs/Proposal/Public-Key%20Cryptographic%20Algorithms/Round%201%20candidates/Flextree.zip) | 2026-10-20 | `f31d434ac297` |

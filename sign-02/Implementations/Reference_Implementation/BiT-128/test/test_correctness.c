@@ -29,7 +29,6 @@ Engineering, CAS School of Cyber Security, University of Chinese Academy of Scie
 #error "BiT-128 key format mismatch"
 #endif
 
-#if BIT_USE_SHAKE
 #define XOF_TEST_BYTES (3 * SHAKE128_RATE + 37)
 
 static int test_xof128_stream_wrapper(void)
@@ -63,7 +62,6 @@ static int test_xof128_stream_wrapper(void)
     bit_xof128_zeroize(&st);
     return memcmp(actual, expected, sizeof(expected));
 }
-#endif
 
 #include "public_key_encoding_test.h"
 static int test_public_key_encoding(void)
@@ -519,14 +517,12 @@ int main(void)
         printf("PASS: rANS lookup intervals\n");
     }
 
-#if BIT_USE_SHAKE
     if (test_xof128_stream_wrapper() != 0) {
         printf("FAIL: xof128 stream wrapper\n");
         failures++;
     } else {
         printf("PASS: xof128 stream wrapper\n");
     }
-#endif
 
     if (test_public_key_encoding() != 0) {
         printf("FAIL: full public-key encoding\n");

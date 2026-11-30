@@ -38,7 +38,7 @@
 #elif PARAMS == 2
 #define SEEDBYTES 32
 #define RNG_SEED_BYTES 48
-#define CRHBYTES 48
+#define CRHBYTES 64
 #define PARAM_D 15
 #define GAMMA1 65536
 #define SZBITS 17
@@ -61,7 +61,7 @@
 #elif PARAMS == 3
 #define SEEDBYTES 64
 #define RNG_SEED_BYTES 96
-#define CRHBYTES 96
+#define CRHBYTES 128
 #define PARAM_D 13
 #define GAMMA1 524288
 #define SZBITS 20

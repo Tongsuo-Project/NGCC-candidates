@@ -5,13 +5,7 @@
 #include "params.h"
 #include "rans_decode.h"
 #define RANS_SCALE_BITS 16
-typedef struct {
-    uint32_t x_max;
-    uint32_t rcp_freq;
-    uint32_t bias;
-    uint16_t cmpl_freq;
-    uint8_t rcp_shift;
-} rans_enc_symbol;
+#include "rans_types.h"
 #if BIT_SECURITY_BITS == 128
 #include "rans_model_128.h"
 #elif BIT_SECURITY_BITS == 256

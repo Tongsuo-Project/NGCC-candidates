@@ -121,6 +121,3 @@ int unpack_pk(unsigned char *seed_A, polyveck *public_vector, const unsigned cha
 
     return unpack_polyveck_public(public_vector, pk);
 }
-
-/* Full-support rANS response model with sigma=sqrt((24576^2-185^2)/3588). */
-#include "../../common/signature_codec_256.inc"

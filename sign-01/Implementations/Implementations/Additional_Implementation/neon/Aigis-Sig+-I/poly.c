@@ -11,6 +11,17 @@
 #include "hashkdf.h"
 #include "api.h"
 
+static void neon_store_packed(uint8_t *dst, size_t offset, size_t total,
+		__m256i value)
+{
+	ALIGN(32) uint8_t tmp[32];
+	size_t count = total - offset;
+	if (count > sizeof(tmp))
+		count = sizeof(tmp);
+	_mm256_store_si256((__m256i *)tmp, value);
+	memcpy(dst + offset, tmp, count);
+}
+
 void poly_reduce(poly *a)
 {
 	int i;
@@ -877,7 +888,7 @@ static int32_t rej_eta_1(int32_t *a, int32_t *cur, int32_t n, const uint8_t *buf
 
 #define REJ_ETA1_BYTES 192 // fail with prob. less than 2^-23
 
-#ifdef USE_NICCS_API
+#ifdef USE_ICCS
 
 void poly_uniform_eta1_seed(poly *a, const uint8_t *seed, int32_t seedbytes)
 {
@@ -948,7 +959,7 @@ int poly_uniform_eta2(poly *a, const uint8_t *buf, int32_t buflen)
 	return cur;
 }
 
-#ifdef USE_NICCS_API
+#ifdef USE_ICCS
 
 void poly_uniform_eta2_seed(poly *a, const uint8_t *seed, int32_t seedbytes)
 {
@@ -1303,7 +1314,7 @@ void polyt1_pack(unsigned char r[POLT1_SIZE_PACKED + 7], const poly *a)
 		d0 = _mm256_blend_epi32(d0, zero, 0xF0);
 		d0 = _mm256_or_si256(d0, d1);
 
-		_mm256_storeu_si256((__m256i *)&r[28 * i], d0);
+		neon_store_packed(r, 28 * (size_t)i, POLT1_SIZE_PACKED, d0);
 	}
 #elif QBITS - PARAM_D == 9
 	__m256i d0, d1;
@@ -1382,6 +1393,8 @@ void polyt1_unpack(poly *r, const uint8_t *a)
 {
 	int i, pos;
 	__m256i tmp;
+	ALIGN(32) uint8_t input[32];
+	int available;
 
 #if QBITS - PARAM_D == 6
 	__m256i mask = _mm256_set1_epi32(0x3F);
@@ -1393,7 +1406,12 @@ void polyt1_unpack(poly *r, const uint8_t *a)
 	pos = 0;
 	for (i = 0; i < PARAM_N; i += 8)
 	{
-		tmp = _mm256_set1_epi64x(*(uint64_t *)&a[pos]);
+			available = POLT1_SIZE_PACKED - pos;
+			if (available > 8)
+				available = 8;
+			memset(input, 0, sizeof(input));
+			memcpy(input, a + pos, (size_t)available);
+			tmp = _mm256_set1_epi64x(*(uint64_t *)input);
 		tmp = _mm256_shuffle_epi8(tmp, idx8);
 		tmp = _mm256_srlv_epi32(tmp, shift);
 		tmp = _mm256_and_si256(tmp, mask);
@@ -1411,7 +1429,12 @@ void polyt1_unpack(poly *r, const uint8_t *a)
 	pos = 0;
 	for (i = 0; i < PARAM_N; i += 8)
 	{
-		tmp = _mm256_set1_epi64x(*(uint64_t *)&a[pos]);
+			available = POLT1_SIZE_PACKED - pos;
+			if (available > 8)
+				available = 8;
+			memset(input, 0, sizeof(input));
+			memcpy(input, a + pos, (size_t)available);
+			tmp = _mm256_set1_epi64x(*(uint64_t *)input);
 		tmp = _mm256_shuffle_epi8(tmp, idx8);
 		tmp = _mm256_srlv_epi32(tmp, shift);
 		tmp = _mm256_and_si256(tmp, mask);
@@ -1447,7 +1470,12 @@ void polyt1_unpack(poly *r, const uint8_t *a)
 	pos = 0;
 	for (i = 0; i < PARAM_N; i += 8)
 	{
-		tmp = _mm256_loadu_si256((__m256i *)&a[pos]);
+			available = POLT1_SIZE_PACKED - pos;
+			memset(input, 0, sizeof(input));
+			if (available > (int)sizeof(input))
+				available = (int)sizeof(input);
+			memcpy(input, a + pos, (size_t)available);
+			tmp = _mm256_loadu_si256((__m256i *)input);
 		tmp = _mm256_permutevar8x32_epi32(tmp, permu);
 		tmp = _mm256_shuffle_epi8(tmp, idx8);
 		tmp = _mm256_srlv_epi32(tmp, shift);
@@ -1614,7 +1642,7 @@ void polyt0_pack(unsigned char r[POLT0_SIZE_PACKED + 8], const poly *a)
 		d0 = _mm256_blend_epi32(d0, zero, 0xF0);
 		d0 = _mm256_or_si256(d0, d1);
 
-		_mm256_storeu_si256((__m256i *)&r[26 * i], d0);
+		neon_store_packed(r, 26 * (size_t)i, POLT0_SIZE_PACKED, d0);
 	}
 
 #elif PARAM_D == 15
@@ -1661,7 +1689,7 @@ void polyt0_pack(unsigned char r[POLT0_SIZE_PACKED + 8], const poly *a)
 		d1 = _mm256_shuffle_epi8(d1, idx82);
 		d0 = _mm256_or_si256(d0, d1);
 		d0 = _mm256_blend_epi32(d0, d1, 0xF0);
-		_mm256_storeu_si256((__m256i *)&r[30 * i], d0);
+		neon_store_packed(r, 30 * (size_t)i, POLT0_SIZE_PACKED, d0);
 	}
 #else
 #error "polyt0_unpack() assumes PARAM_D== 12 or 13"
@@ -1708,7 +1736,7 @@ void polyz_pack(unsigned char r[SZBITS * PARAM_N + 16], const poly *a)
 		d1 = _mm256_shuffle_epi8(d1, idx82);
 		d0 = _mm256_or_si256(d0, d1);
 
-		_mm256_storeu_si256((__m256i *)&r[15 * i], d0);
+		neon_store_packed(r, 15 * (size_t)i, POLZ_SIZE_PACKED, d0);
 	}
 #elif GAMMA1 == 32768
 	for (i = 0; i < PARAM_N / 16; i++)
@@ -1720,7 +1748,7 @@ void polyz_pack(unsigned char r[SZBITS * PARAM_N + 16], const poly *a)
 
 		d0 = _mm256_packus_epi32(d0, d1);
 		d0 = _mm256_permute4x64_epi64(d0, 0xD8);
-		_mm256_store_si256((__m256i *)&r[32 * i], d0);
+		neon_store_packed(r, 32 * (size_t)i, POLZ_SIZE_PACKED, d0);
 	}
 #elif GAMMA1 == 65536
 	const __m256i permu = _mm256_set_epi32(6, 5, 7, 7, 5, 4, 7, 7);
@@ -1753,7 +1781,7 @@ void polyz_pack(unsigned char r[SZBITS * PARAM_N + 16], const poly *a)
 		d0 = _mm256_or_si256(d0, d1);
 		d0 = _mm256_shuffle_epi8(d0, idx82);
 
-		_mm256_storeu_si256((__m256i *)&r[17 * i], d0);
+		neon_store_packed(r, 17 * (size_t)i, POLZ_SIZE_PACKED, d0);
 	}
 #elif GAMMA1 == 131072
 	const __m256i permu = _mm256_set_epi32(7, 6, 5, 4, 7, 7, 5, 4);
@@ -1786,7 +1814,7 @@ void polyz_pack(unsigned char r[SZBITS * PARAM_N + 16], const poly *a)
 		d0 = _mm256_blend_epi32(d0, zero, 0xF0);
 		d0 = _mm256_or_si256(d0, d1);
 
-		_mm256_storeu_si256((__m256i *)&r[18 * i], d0);
+		neon_store_packed(r, 18 * (size_t)i, POLZ_SIZE_PACKED, d0);
 	}
 #elif GAMMA1 == 262144
 	const __m256i permu = _mm256_set_epi32(7, 7, 6, 5, 5, 4, 7, 7);
@@ -1820,7 +1848,7 @@ void polyz_pack(unsigned char r[SZBITS * PARAM_N + 16], const poly *a)
 		d0 = _mm256_blend_epi32(d0, zero, 0xF0);
 		d0 = _mm256_or_si256(d0, d1);
 
-		_mm256_storeu_si256((__m256i *)&r[19 * i], d0);
+		neon_store_packed(r, 19 * (size_t)i, POLZ_SIZE_PACKED, d0);
 	}
 #elif GAMMA1 == 524288
 	const __m256i permu = _mm256_set_epi32(7, 7, 7, 6, 5, 4, 7, 7);
@@ -1844,7 +1872,7 @@ void polyz_pack(unsigned char r[SZBITS * PARAM_N + 16], const poly *a)
 		d0 = _mm256_blend_epi32(d0, zero, 0xF0);
 		d0 = _mm256_or_si256(d0, d1);
 
-		_mm256_storeu_si256((__m256i *)&r[20 * i], d0);
+		neon_store_packed(r, 20 * (size_t)i, POLZ_SIZE_PACKED, d0);
 	}
 #else
 #error "polyz_pack() error"
@@ -1859,6 +1887,8 @@ void polyz_unpack(poly *r, const uint8_t *a)
 	int pos;
 	int i;
 	__m256i tmp;
+	ALIGN(32) uint8_t input[32];
+	int available;
 	__m256i gamma1 = _mm256_set1_epi32(GAMMA1);
 
 #if SZBITS == 15
@@ -1912,7 +1942,12 @@ void polyz_unpack(poly *r, const uint8_t *a)
 	pos = 0;
 	for (i = 0; i < PARAM_N; i += 8)
 	{
-		tmp = _mm256_loadu_si256((__m256i *)&a[pos]);
+		available = POLZ_SIZE_PACKED - pos;
+		memset(input, 0, sizeof(input));
+		if (available > (int)sizeof(input))
+			available = (int)sizeof(input);
+		memcpy(input, a + pos, (size_t)available);
+		tmp = _mm256_loadu_si256((__m256i *)input);
 		tmp = _mm256_permutevar8x32_epi32(tmp, permu);
 		tmp = _mm256_shuffle_epi8(tmp, idx8);
 #if SZBITS != 16

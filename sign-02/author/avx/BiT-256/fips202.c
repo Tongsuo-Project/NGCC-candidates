@@ -10,7 +10,6 @@
 #include <string.h>
 
 #include "fips202.h"
-#include "../common/xof_permutation_count.h"
 
 #define NROUNDS 24
 #define ROL(a, offset) (((a) << (offset)) ^ ((a) >> (64 - (offset))))
@@ -72,8 +71,6 @@ static const uint64_t KeccakF_RoundConstants[NROUNDS] = {
  **************************************************/
 static void KeccakF1600_StatePermute(uint64_t *state) {
     int round;
-
-    bit_xof_count_scalar_permutation();
 
     uint64_t Aba, Abe, Abi, Abo, Abu;
     uint64_t Aga, Age, Agi, Ago, Agu;

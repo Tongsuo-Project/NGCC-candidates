@@ -68,7 +68,7 @@ void pack_sk(uint8_t sk[SK_SIZE_PACKED],
 }
 
 
-static void s1_unpack(uint8_t s1_table[PARAM_N * 3], uint8_t *a) {
+static void s1_unpack(uint8_t s1_table[PARAM_N * 3], const uint8_t *a) {
 	const int32_t eta1x2 = 2 * ETA1;
 #if ETA1 == 1
 	for (int j = 0; j < PARAM_N / 4; ++j) {
@@ -108,7 +108,7 @@ static void s1_unpack(uint8_t s1_table[PARAM_N * 3], uint8_t *a) {
 }
 
 
-static void s2_unpack(s2Word s2_table[PARAM_N * 3], uint8_t *a) {
+static void s2_unpack(s2Word s2_table[PARAM_N * 3], const uint8_t *a) {
 	const int32_t eta2x2 = 2 * ETA2;
 #if ETA2 == 5
 	for (int i = 0; i < PARAM_N / 4; ++i) {
@@ -201,7 +201,7 @@ static uint8_t pack4bits(uint8_t *sm, int *t, int k)
 		sm[i] = t[2 * i];
 	return (k + 1) >> 1;
 }
-int unpack4bits(int *t, uint8_t *sm, int k)
+int unpack4bits(int *t, const uint8_t *sm, int k)
 {
 	int i;
 	for (i = 0; i < k >> 1; i++)
@@ -242,7 +242,7 @@ static int pack6bits(uint8_t *sm, int *t, int k)
 	return (k * 6 + 7) / 8;
 }
 
-static int unpack6bits(int *t, uint8_t *sm, int k)
+static int unpack6bits(int *t, const uint8_t *sm, int k)
 {
 	int i;
 	for (i = 0; i < k / 4; i++)
@@ -270,71 +270,104 @@ static int unpack6bits(int *t, uint8_t *sm, int k)
 	return (k * 6 + 7) / 8;
 }
 
+
 static int pack_h(uint8_t *sm, const polyveck *h)
 {
 	int i, j, k, r;
 	int len;
-	int pos[OMEGA];
+	int pos[OMEGA] = {0};
 	int t[PARAM_N / SEC * PARAM_K];
 	int start;
+	const int max = PARAM_K * PARAM_N / SEC;
 	k = 0;
-	uint8_t max = 0;
+
 	for (i = 0; i < PARAM_K; ++i)
 	{
 		for (j = 0; j < PARAM_N / SEC; j++)
 		{
 			start = k;
 			for (r = 0; r < SEC; r++)
-				if (h->vec[i].coeffs[SEC * j + r])
+				if (h->vec[i].coeffs[SEC * j + r]) {
+					if (k >= OMEGA)
+						return -1;
 					pos[k++] = r;
+				}
 			t[PARAM_N / SEC * i + j] = k - start;
-			if (t[PARAM_N / SEC * i + j] != 0)
-				max = PARAM_N / SEC * i + j + 1;
 		}
 	}
-	sm[0] = max;
-	sm += 1;
+
+	for (i = 0; i < POLVECKH_MAX_SIZE_PACKED; i++)
+    	sm[i] = 0;
+	sm[0] = (uint8_t)max;
+	sm++;
 	len = pack4bits(sm, t, max);
-	sm += len;
-	len += pack6bits(sm, pos, k) + 1;
-	return len;
+	pack6bits(sm + len, pos, k);
+	return POLVECKH_MAX_SIZE_PACKED;
 }
 
-uint8_t unpack_h(polyveck *h, uint8_t *sm)
+uint8_t unpack_h(polyveck *h, const uint8_t *sm)
 {
 	int i,j,k, r;
-	int pos[OMEGA];
+	int pos[OMEGA] = {0};
 	int t[PARAM_K * PARAM_N / SEC];
 	int start;
-	int shift = 0;
 	k = 0;
-	int max = sm[0];
+	const int max = PARAM_K * PARAM_N / SEC;
 
-	for (int i = 0; i < PARAM_K; i++)
-		for (int j = 0; j < PARAM_N; j++)
+	if (sm[0] != (uint8_t)max)
+		return 1;
+
+	sm++;
+
+	for (i = 0; i < PARAM_K; i++)
+		for (j = 0; j < PARAM_N; j++)
 			h->vec[i].coeffs[j] = 0;
 
-	sm += 1;
-	unpack4bits(t, sm, max);
 	sm += unpack4bits(t, sm, max);
 
 	k = 0;
-	for (i = 0; i < max; i++)
+	for (i = 0; i < max; i++) {
+		if (t[i] > NHW || t[i] > OMEGA - k)
+			return 1;
 		k += t[i];
+	}
+
+	const int pos_bytes = (OMEGA * 6 + 7) / 8;
+	const int used_bytes = (k * 6 + 7) / 8;
+	const unsigned int rem = (unsigned int)(k * 6) % 8;
+
+	if (rem != 0 &&
+		(sm[used_bytes - 1] & (uint8_t)(0xFFU << rem)) != 0)
+		return 1;
+
+	for (i = used_bytes; i < pos_bytes; i++) {
+		if (sm[i] != 0)
+			return 1;
+	}
 
 	unpack6bits(pos, sm, k);
 
 	r = 0;
 	for (k = 0; k < max; k++)
 	{
+		int previous = -1;
+
 		i = k / (PARAM_N / SEC);
 		j = k % (PARAM_N / SEC);
-		for (start = 0; start < t[k]; start++)
-			h->vec[i].coeffs[SEC * j + pos[r++]] = 1;
+		for (start = 0; start < t[k]; start++) {
+			int p = pos[r++];
+			if (p >= SEC || p <= previous)
+				return 1;
+
+			previous = p;
+			h->vec[i].coeffs[SEC * j + p] = 1;
+		}
+
 	}
 
 	return 0;
 }
+
 
 /*************************************************
 * pack the signature sm, 
@@ -356,6 +389,8 @@ int pack_sig(uint8_t *sm, const polyvecl *z, const uint8_t *cseed, const polyvec
 
 	//pack h
 	sig_len = pack_h(sm, h);
+	if (sig_len < 0)
+    	return -1;
 	sig_len += PARAM_L * POLZ_SIZE_PACKED + SEEDBYTES;
 
 	return sig_len;

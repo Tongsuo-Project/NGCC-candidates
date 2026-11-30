@@ -48,9 +48,16 @@ int sig_sign(
 	unsigned char *m, unsigned long long m_len_bytes,
 	unsigned char *sn, unsigned long long *sn_len_bytes)
 {
-	return msig_sign(sk,
-		m, m_len_bytes,
-		sn, sn_len_bytes);
+	size_t smlen = 0;
+	int ret;
+	if (!sn_len_bytes) return -1;
+	*sn_len_bytes = 0;
+	if (sk_len_bytes != SIG_SECRETKEYBYTES) return -1;
+	if (m_len_bytes > SIG_MAX_MESSAGE_BYTES || m_len_bytes > SIZE_MAX) return -1;
+	ret = msig_sign(sk, m, (size_t)m_len_bytes, sn, &smlen);
+	if (ret == 0)
+		*sn_len_bytes = (unsigned long long)smlen;
+	return ret;
 }
 
 int sig_verify(
@@ -58,7 +65,7 @@ int sig_verify(
 	unsigned char *sn, unsigned long long sn_len_bytes,
 	unsigned char *m, unsigned long long m_len_bytes)
 {
-	return msig_verf(pk,
-		sn, sn_len_bytes,
-		m, m_len_bytes);
+	if (pk_len_bytes != SIG_PUBLICKEYBYTES) return -1;
+	if (sn_len_bytes != SIG_BYTES || m_len_bytes > SIG_MAX_MESSAGE_BYTES || m_len_bytes > SIZE_MAX) return -1;
+	return msig_verf(pk, sn, (size_t)sn_len_bytes, m, (size_t)m_len_bytes);
 }

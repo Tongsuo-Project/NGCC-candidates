@@ -14,8 +14,7 @@ other purposes.
 #ifndef SIG_ALGORITHM_INSTANCE_H
 #define SIG_ALGORITHM_INSTANCE_H
 
-// Set "OUTPUT_BLANK_TEST_VECTORS" as 0 to generate test vector files
-// Set "OUTPUT_BLANK_TEST_VECTORS" as 1 to generate blank template (default)
+// Set to 1 for blank templates, or 0 for populated test vectors.
 #define OUTPUT_BLANK_TEST_VECTORS 0
 
 // Set "ALGORITHM_INSTANCE" as your algorithm instance name (no more than 64 bytes)

@@ -16,14 +16,14 @@ int main(void)
 {
   unsigned int i;
   int ret;
-  int32_t mlen=MLEN, smlen;
+  size_t mlen=MLEN, smlen;
   unsigned char m[64];
   unsigned char sm[SIG_BYTES + 32];
   unsigned char pk[SIG_PUBLICKEYBYTES +32];
   unsigned char sk[SIG_SECRETKEYBYTES +32];
   unsigned long long t0[NTESTS], t1[NTESTS], t2[NTESTS];
   unsigned char seed[20] = { 0 };
-  unsigned long long sl[NTESTS];
+  size_t sl[NTESTS];
 
   uint16_t nonce = 0;
   poly     c, chat;

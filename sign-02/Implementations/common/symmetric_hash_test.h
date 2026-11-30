@@ -4,26 +4,15 @@
 
 #include <string.h>
 #include "symmetric.h"
-#if !BIT_USE_SHAKE
-#include "auxfunc.h"
-#endif
 
 static int test_template_hash(uint8_t *out, const uint8_t *input, size_t length)
 {
-#if BIT_USE_SHAKE
 #if BIT_TRBYTES == 32
     sha3_256(out, input, length);
 #else
     sha3_512(out, input, length);
 #endif
     return 0;
-#else
-#if BIT_TRBYTES == 32
-    return sm3hash(256, input, (unsigned long long)length * 8ULL, out);
-#else
-    return pseudohash(512, input, (unsigned long long)length * 8ULL, out);
-#endif
-#endif
 }
 
 static int test_symmetric_hashes(void)
@@ -53,13 +42,7 @@ static int test_symmetric_hashes(void)
             memcmp(expected, actual, sizeof(expected)) != 0)
             return 2;
 
-#if BIT_USE_SHAKE
         shake256(xof_expected, sizeof(xof_expected), message, length);
-#else
-        if (pseudoXOF(sizeof(xof_expected) * 8ULL, message,
-                      (unsigned long long)length * 8ULL, xof_expected) != 0)
-            return 3;
-#endif
         if (bit_xof256(xof_actual, sizeof(xof_actual), message, length) != 0 ||
             memcmp(xof_expected, xof_actual, sizeof(xof_expected)) != 0)
             return 4;

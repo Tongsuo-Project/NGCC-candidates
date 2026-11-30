@@ -11,31 +11,17 @@
 #include <stdint.h>
 #include "params.h"
 
-#ifndef BIT_USE_SHAKE
-#define BIT_USE_SHAKE 1
-#endif
 
-#if BIT_USE_SHAKE
 #include "fips202.h"
 #define BIT_XOF256_RATE SHAKE256_RATE
 #define BIT_XOF128_RATE SHAKE128_RATE
-#else
-#define BIT_XOF256_RATE 32
-#define BIT_XOF128_RATE 32
-#endif
 
 /* Refill the byte stream in SHAKE256-rate blocks, independently of read size. */
 #define BIT_XOF256_STREAM_BLOCKBYTES 136
 
 /* SHAKE256 stateful stream */
 typedef struct {
-#if BIT_USE_SHAKE
     shake256ctx state;
-#else
-    const unsigned char *seed;
-    size_t seed_len_bytes;
-    uint32_t block;
-#endif
     uint8_t leftover[BIT_XOF256_STREAM_BLOCKBYTES];
     size_t leftover_len;
     size_t leftover_pos;
@@ -44,26 +30,14 @@ typedef struct {
 
 /* SHAKE128 stateful stream */
 typedef struct {
-#if BIT_USE_SHAKE
     shake128ctx state;
     uint8_t leftover[SHAKE128_RATE];
     size_t leftover_len;
     size_t leftover_pos;
-#else
-    const unsigned char *seed;
-    size_t seed_len_bytes;
-    uint32_t block;
-#endif
 } bit_xof128_state;
 /* SHAKE256 block-level context (challenge expansion) */
 typedef struct {
-#if BIT_USE_SHAKE
     shake256ctx state;
-#else
-    const unsigned char *seed;
-    size_t seed_len_bytes;
-    uint32_t block;
-#endif
 } bit_xof256_ctx;
 
 #ifdef __cplusplus
@@ -82,12 +56,7 @@ int bit_hash_message(uint8_t out[BIT_MESSAGEBYTES], const uint8_t *in0, size_t i
 #if BIT_SECURITY_BITS == 512
 /* Raw-message prefix followed by the encoded commitment. */
 typedef struct {
-#if BIT_USE_SHAKE
     sha3_512incctx prefix;
-#else
-    uint8_t *input;
-    size_t input_len;
-#endif
 } bit_challenge_ctx;
 
 int bit_challenge_init(bit_challenge_ctx *ctx, const uint8_t tr[BIT_TRBYTES],

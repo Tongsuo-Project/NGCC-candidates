@@ -2,6 +2,10 @@
 #ifndef BIT_PACKING_PUBLIC_H
 #define BIT_PACKING_PUBLIC_H
 
+#include "ct_audit.h"
+#include "endian.h"
+#include "poly.h"
+
 /* Canonical mod-q coefficients, least significant bit first. */
 #if BIT_PUBLIC_COEFF_BITS == 13
 static void pack_poly_public(unsigned char *out, const poly *a)

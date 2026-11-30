@@ -4,16 +4,16 @@
 void pack_pk(uint8_t *r, const poly *pk, const uint8_t *seed)
 {
   int i;
-  poly_compress10(r, pk);
+  poly_compress10(r + SEED_BYTES, pk);
   for(i=0;i<SEED_BYTES;i++)
-    r[PK_POLYVEC_COMPRESSED_BYTES + i] = seed[i];
+    r[i] = seed[i];
 }
 void unpack_pk(poly *pk, uint8_t *seed, const uint8_t *packedpk)
 {
 	int i;
 	for (i = 0; i < SEED_BYTES; i++)
-		seed[i] = packedpk[PK_POLYVEC_COMPRESSED_BYTES + i];
-    poly_decompress10(pk, packedpk);
+		seed[i] = packedpk[i];
+    poly_decompress10(pk, packedpk + SEED_BYTES);
 }
 void pack_ciphertext(uint8_t *r, const poly *b, const poly *v)
 {

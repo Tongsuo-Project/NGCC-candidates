@@ -167,7 +167,6 @@ static int poly_uniform_ntt(poly_ntt *a, const unsigned char *seed, size_t row, 
     return 0;
 }
 
-#if BIT_USE_SHAKE
 static void poly_uniform_ntt_x4(poly_ntt *a0, poly_ntt *a1, poly_ntt *a2, poly_ntt *a3,
                                 const unsigned char *seed, size_t index0)
 {
@@ -201,17 +200,9 @@ static void poly_uniform_ntt_x4(poly_ntt *a0, poly_ntt *a1, poly_ntt *a2, poly_n
     for (size_t lane = 0; lane < 4; lane++)
         ntt_pack_asm(a[lane]->coeffs);
 }
-#endif
 
 int poly_matrix_expand_ntt(poly_matrix_ntt *A_ntt, const unsigned char *seed)
 {
-#if !BIT_USE_SHAKE
-    for (size_t row = 0; row < BIT_K; row++)
-        for (size_t col = 0; col < BIT_L; col++)
-            if (poly_uniform_ntt(&A_ntt->vec[row].vec[col], seed, row, col) != 0) {
-                return -1;
-            }
-#else
     poly_uniform_ntt_x4(&A_ntt->vec[0].vec[0], &A_ntt->vec[0].vec[1], &A_ntt->vec[0].vec[2],
                         &A_ntt->vec[1].vec[0], seed, 0);
     poly_uniform_ntt_x4(&A_ntt->vec[1].vec[1], &A_ntt->vec[1].vec[2], &A_ntt->vec[2].vec[0],
@@ -219,7 +210,6 @@ int poly_matrix_expand_ntt(poly_matrix_ntt *A_ntt, const unsigned char *seed)
     if (poly_uniform_ntt(&A_ntt->vec[2].vec[2], seed, 2, 2) != 0) {
         return -1;
     }
-#endif
     return 0;
 }
 

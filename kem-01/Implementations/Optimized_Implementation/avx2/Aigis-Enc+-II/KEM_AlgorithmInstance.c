@@ -1,4 +1,4 @@
-﻿/*
+﻿ /*
 The software is provided by the Institute of Commercial Cryptography Standards
 (ICCS), and is used for algorithm submissions in the Next-generation Commercial
 Cryptographic Algorithms Program (NGCC).
@@ -53,9 +53,21 @@ int kem_enc(
 	unsigned char *ss, unsigned long long *ss_len_bytes,
 	unsigned char *ct, unsigned long long *ct_len_bytes)
 {
-	*ss_len_bytes = KEM_BYTES ;
-	*ct_len_bytes = KEM_CIPHERTEXTBYTES ;
-	return mkem_enc(pk, ss, ct);
+	int ret;
+
+	if (!ss_len_bytes || !ct_len_bytes)
+		return -1;
+	*ss_len_bytes = 0;
+	*ct_len_bytes = 0;
+	if (!pk || !ss || !ct || pk_len_bytes != KEM_PUBLICKEYBYTES)
+		return -1;
+
+	ret = mkem_enc(pk, ss, ct);
+	if (ret == 0) {
+		*ss_len_bytes = KEM_BYTES;
+		*ct_len_bytes = KEM_CIPHERTEXTBYTES;
+	}
+	return ret;
 }
 
 int kem_dec(
@@ -63,6 +75,17 @@ int kem_dec(
 	unsigned char *ct, unsigned long long ct_len_bytes,
 	unsigned char *ss, unsigned long long *ss_len_bytes)
 {
-	*ss_len_bytes = KEM_BYTES;
-	return mkem_dec(sk, ct, ss);
+	int ret;
+
+	if (!ss_len_bytes)
+		return -1;
+	*ss_len_bytes = 0;
+	if (!sk || !ct || !ss || sk_len_bytes != KEM_SECRETKEYBYTES ||
+		ct_len_bytes != KEM_CIPHERTEXTBYTES)
+		return -1;
+
+	ret = mkem_dec(sk, ct, ss);
+	if (ret == 0)
+		*ss_len_bytes = KEM_BYTES;
+	return ret;
 }

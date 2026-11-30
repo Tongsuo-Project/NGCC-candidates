@@ -3,18 +3,24 @@
 #include "fips202.h"
 #include "drng.h"
 
-// #define USE_SM3
+/*
+ * The USE_ICCS backend uses the auxiliary cryptographic hash functions
+ * and extendable-output functions (XOFs) provided by ICCS for the NGCC
+ * competition. As specified in the submission requirements, these
+ * functions are intended solely for correctness verification (including
+ * KAT generation) and preliminary performance evaluation. They provide
+ * no cryptographic security guarantees and will be replaced with
+ * security-compliant primitives in subsequent evaluation rounds.
+ *
+ * The USE_ICCS backend must not be deployed in production environments or
+ * relied upon to provide cryptographic security in any application.
+ */
+
 // #define USE_SHA3
 // #define USE_ICCS
 
-//#define BLAKE
 
-#ifdef USE_SM3
-#define KDF128RATE SM3_KDF_RATE
-#define KDF256RATE SM3_KDF_RATE
-#define KDF512RATE SM3_KDF_RATE
-#define kdfstate sm3kdf_ctx
-#elif  defined(USE_SHA3)
+#ifdef USE_SHA3
 #define KDF128RATE SHAKE128_RATE
 #define KDF256RATE SHAKE256_RATE
 #define KDF512RATE SHAKE512_RATE
@@ -31,9 +37,9 @@ void kdf_squeezeblocks(uint8_t* output, int nblocks, kdfstate* state);
 
 
 
-void kdf128(uint8_t *out, int outlen, uint8_t *in, int inlen);
-void kdf256(uint8_t *out, int outlen, uint8_t *in, int inlen);
-void kdf512(uint8_t* out, int outlen, uint8_t* in, int inlen);
+void kdf128(uint8_t *out, int outlen, uint8_t *in, unsigned long long inlen);
+void kdf256(uint8_t *out, int outlen, uint8_t *in, unsigned long long inlen);
+void kdf512(uint8_t *out, int outlen, uint8_t *in, unsigned long long inlen);
 void hash128(uint8_t* out, uint8_t* in, int inlen);
 void hash256(uint8_t *out, uint8_t *in, int inlen);
 void hash512(uint8_t *out, uint8_t *in, int inlen);
