@@ -56,7 +56,9 @@
 #define SK_BYTES (POLYVEC_BYTES + PK_BYTES + SEED_BYTES + SEED_BYTES) //use mulit-target resisitant and implicit rejection
 #define CT_BYTES (CT_POLYVEC_COMPRESSED_BYTES + POLY_COMPRESSED_BYTES)
 
-#define ALIGN(x) __attribute__((aligned(32)))
+#ifndef ALIGN
+#define ALIGN(n) __attribute__((aligned(n)))
+#endif
 
 
 #endif

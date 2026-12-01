@@ -7,21 +7,21 @@
 #include "params.h"
 #include "reduce.h"
 
-static inline uint64_t load64(uint8_t *t) {
-    uint64_t r;
-    memcpy(&r, t, sizeof(uint64_t));
-    return r;
+static inline uint64_t load64(const void *p)
+{
+    uint64_t x;
+    memcpy(&x, p, sizeof(x));
+    return x;
 }
 
-static inline void store64(uint8_t *t, uint64_t r) {
-    memcpy(t, &r, sizeof(uint64_t));
+static inline void store64(void *p, uint64_t x)
+{
+    memcpy(p, &x, sizeof(x));
 }
 
 void emulate_cs1(polyvecl *r, const poly *c, const uint8_t s1_table[PARAM_L][PARAM_N * 3])
 {
     uint8_t w[PARAM_N];
-    uint64_t *w64 = (uint64_t *) w;
-    uint64_t *s64;
 
     for (int l = 0; l < PARAM_L; l++)
     {
@@ -30,10 +30,10 @@ void emulate_cs1(polyvecl *r, const poly *c, const uint8_t s1_table[PARAM_L][PAR
         {
             if (c->coeffs[i] != 0)
             {
-                s64 = s1_table[l] + PARAM_N - i + (PARAM_N & (c->coeffs[i] >> 31));
-                for (int j = 0; j < PARAM_N / 8; j++) 
+                const uint8_t *s = s1_table[l] + PARAM_N - i + (PARAM_N & (c->coeffs[i] >> 31));
+                for (int j = 0; j < PARAM_N; j+=8)
                 {
-                    w64[j] += s64[j];
+                    store64(w + j, load64(w + j) + load64(s + j));
                 }
             }
         }
@@ -88,7 +88,6 @@ int emulate_ct1(polyveck *r, const poly *c, const polyveck *t)
     int32_t w[PARAM_N];  
 
     int32_t *stable32;
-    int32_t a;
 
     for (int k = 0; k < PARAM_K; k++)
     {
@@ -122,9 +121,6 @@ void emulate_cs2(polyveck *r, const poly *c, const uint16_t s2_table[PARAM_K][PA
 {
     uint16_t w[PARAM_N];
     uint64_t f, e;
-    uint64_t *s64;
-    uint64_t *w64 = (uint64_t *) w;
-    uint16_t *stable16;
 
     for (int k = 0; k < PARAM_K; k++)
     {
@@ -133,13 +129,12 @@ void emulate_cs2(polyveck *r, const poly *c, const uint16_t s2_table[PARAM_K][PA
         {
             if (c->coeffs[i] != 0)
             {
-                stable16 = s2_table[k] + PARAM_N - i + (PARAM_N & (c->coeffs[i] >> 31));
-                s64 = stable16;
-                for (int j = 0; j < PARAM_N / 4; j++)
+                const uint16_t *s = s2_table[k] + PARAM_N - i + (PARAM_N & (c->coeffs[i] >> 31));
+                for (int j = 0; j < PARAM_N; j+=4)
                 {
-                    f = load64(w + j * 4);
-                    e = load64(stable16 + j * 4);
-                    store64(w + j * 4, f + e);
+                    f = load64(w + j);
+                    e = load64(s + j);
+                    store64(w + j, f + e);
                 }
             }
         }
@@ -156,11 +151,7 @@ void emulate_cs2(polyveck *r, const poly *c, const uint8_t s2_table[PARAM_K][PAR
 {
 
     uint8_t w[PARAM_N];
-    uint64_t f, e;
-    uint8_t *stable8;
-    int32_t a;
-    uint64_t *s64;
-    uint64_t *w64 = w;
+
 
     for (int k = 0; k < PARAM_K; k++)
     {
@@ -169,10 +160,9 @@ void emulate_cs2(polyveck *r, const poly *c, const uint8_t s2_table[PARAM_K][PAR
         {
             if (c->coeffs[i] != 0)
             {
-                stable8 = s2_table[k] + PARAM_N - i + (PARAM_N & (c->coeffs[i] >> 31));
-                s64 = stable8;
-                for (int j = 0; j < PARAM_N / 8; j++)
-                    w64[j] += s64[j];
+                const uint8_t* s = s2_table[k] + PARAM_N - i + (PARAM_N & (c->coeffs[i] >> 31));
+                for (int j = 0; j < PARAM_N; j+=8)
+                    store64(w + j, load64(w + j) + load64(s + j));
             }
         }
         for (int i = 0; i < PARAM_N; i++)

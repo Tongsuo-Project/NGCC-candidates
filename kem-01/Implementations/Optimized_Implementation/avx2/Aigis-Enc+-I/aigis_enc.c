@@ -15,7 +15,7 @@ int main()
   unsigned char ct[CT_BYTES];
 
   unsigned char ss[KEM_BYTES], ss1[KEM_BYTES];
-  unsigned long long t0[NTESTS], t1[NTESTS], t2[NTESTS];
+  uint64_t t0[NTESTS], t1[NTESTS], t2[NTESTS];
 
   int fail=0;
 
@@ -31,15 +31,15 @@ int main()
   for(i=0; i<NTESTS; i++)
   {
     t0[i] = cpucycles();
-    kem_keygen(pk, sk);
+    mkem_keygen(pk, sk);
 	t0[i] = cpucycles() - t0[i];
 
 	t1[i] = cpucycles();
-	kem_enc(pk, ss, ct);
+	mkem_enc(pk, ss, ct);
 	t1[i] = cpucycles() - t1[i];
 
 	t2[i] = cpucycles();
-	fail = kem_dec(sk, ct, ss1);
+	fail = mkem_dec(sk, ct, ss1);
 	t2[i] = cpucycles() - t2[i];
 
 	if (fail)

@@ -14,27 +14,55 @@ BACKEND ?= shake
 NTESTS ?= 1000
 RUNNER ?=
 
-ifeq ($(BACKEND),sm3)
-override CPPFLAGS += -DBIT_USE_SHAKE=0
-else ifneq ($(BACKEND),shake)
-$(error BACKEND must be shake or sm3)
+ifneq ($(BACKEND),shake)
+$(error Only the SHAKE backend is supported)
 endif
-override CPPFLAGS += -I. -Itest
-
-SRCS := $(filter-out KAT_SIG.c,$(wildcard *.c))
-OBJS := $(SRCS:.c=.o)
+override CPPFLAGS += -I. -Itest -I../../common
 ifeq ($(IMPLEMENTATION),avx)
+override CPPFLAGS += -DBIT_IMPL_AVX=1
+else
+override CPPFLAGS += -DBIT_IMPL_AVX=0
+endif
+
+# Common sources are compiled separately for each parameter set and backend.
+COMMON_DIR := ../../common
+COMMON_MODULES := sample sign spectral symmetric signature_api
+COMMON_SRCS := $(addprefix $(COMMON_DIR)/,$(addsuffix .c,$(COMMON_MODULES)))
+LOCAL_SRCS := $(filter-out KAT_SIG.c,$(wildcard *.c))
+OBJS := $(LOCAL_SRCS:.c=.o) $(addsuffix .o,$(COMMON_MODULES))
+
+ifeq ($(IMPLEMENTATION),ref)
+ifneq ($(PARAMETER_SET),512)
+COMMON_SRCS += $(COMMON_DIR)/polyvec_ref.c
+OBJS += polyvec_ref.o
+endif
+else ifeq ($(IMPLEMENTATION),avx)
 override CFLAGS += -mavx2
 ASM_SRCS := $(wildcard *.S)
 OBJS += $(ASM_SRCS:.S=_avx.o) keccakx4_lanes.o
-else ifneq ($(IMPLEMENTATION),ref)
+else
 $(error IMPLEMENTATION must be ref or avx)
 endif
 
-HEADERS := $(wildcard *.h *.inc ../../common/*.h ../../common/*.inc)
+ifneq ($(filter $(PARAMETER_SET),128 256),)
+COMMON_SRCS += $(COMMON_DIR)/signature_codec_$(PARAMETER_SET).c
+OBJS += signature_codec_$(PARAMETER_SET).o
+else ifneq ($(PARAMETER_SET),512)
+$(error PARAMETER_SET must be 128, 256 or 512)
+endif
+
+SRCS := $(LOCAL_SRCS) $(COMMON_SRCS)
+ifeq ($(IMPLEMENTATION),ref)
+# Keep the API first and the signature codec next to key packing.
+CODEC_OBJS := $(filter signature_codec_%.o,$(OBJS))
+LINK_OBJS := signature_api.o $(filter-out signature_api.o $(CODEC_OBJS),$(sort $(OBJS)))
+OBJS := $(foreach object,$(LINK_OBJS),$(object) $(if $(filter packing.o,$(object)),$(CODEC_OBJS)))
+else
+OBJS := $(sort $(OBJS))
+endif
+
 TEST_HEADERS := $(wildcard test/*.h)
-$(OBJS): $(HEADERS)
--include $(OBJS:.o=.d)
+-include $(OBJS:.o=.d) test_gaussian_exp.d
 
 .PHONY: all check correctness speed clean message-binding
 all: KAT_SIG
@@ -45,6 +73,18 @@ check: message-binding
 message-binding: test/test_message_binding.c $(TEST_HEADERS) $(OBJS)
 	$(CC) $(CFLAGS) $(CPPFLAGS) $< $(OBJS) -Wl,--wrap=bit_hash_message $(LDLIBS) -o $@
 	$(RUNNER) ./$@
+endif
+
+ifeq ($(IMPLEMENTATION)-$(PARAMETER_SET)-$(BACKEND),avx-512-shake)
+.PHONY: gaussian-exp
+check: gaussian-exp
+
+gaussian-exp: test_gaussian_exp
+	$(RUNNER) ./test_gaussian_exp
+
+test_gaussian_exp: test/test_gaussian_exp.c samplerx4.c
+	$(CC) $(CFLAGS) $(CPPFLAGS) -ffunction-sections -fdata-sections -MMD -MP \
+	  -DGAUSSIAN_TEST_SOURCE=\"samplerx4.c\" $< -Wl,--gc-sections -o $@
 endif
 
 KAT_SIG: KAT_SIG.c $(OBJS)
@@ -59,6 +99,16 @@ speed: test/test_speed.c test/cpucycles.c test/speed_print.c $(TEST_HEADERS) $(O
 	  test/test_speed.c test/cpucycles.c test/speed_print.c $(OBJS) $(LDLIBS) -o $@
 	$(RUNNER) ./$@
 
+# Common and local modules both write objects into this build directory.
+$(addsuffix .o,$(COMMON_MODULES)) polyvec_ref.o signature_codec_128.o signature_codec_256.o: %.o: $(COMMON_DIR)/%.c
+	$(CC) $(CFLAGS) $(CPPFLAGS) -MMD -MP -c $< -o $@
+
+.PHONY: print-sources print-objects
+print-sources:
+	@printf '%s\n' $(SRCS) $(ASM_SRCS) $(if $(filter avx,$(IMPLEMENTATION)),../common/keccakx4_lanes.c)
+print-objects:
+	@printf '%s\n' $(OBJS)
+
 %.o: %.c
 	$(CC) $(CFLAGS) $(CPPFLAGS) -MMD -MP -c $< -o $@
 
@@ -71,4 +121,4 @@ keccakx4_lanes.o: ../common/keccakx4_lanes.c ../common/keccakx4_lanes.h
 endif
 
 clean:
-	rm -f KAT_SIG correctness speed message-binding $(OBJS) $(OBJS:.o=.d)
+	rm -f KAT_SIG correctness speed message-binding test_gaussian_exp *.o *.d *.su

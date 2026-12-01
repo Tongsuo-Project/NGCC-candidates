@@ -2,6 +2,9 @@
 #ifndef BIT_AVX_PACKING_PUBLIC_H
 #define BIT_AVX_PACKING_PUBLIC_H
 
+#include "../../common/ct_audit.h"
+#include "poly.h"
+
 #include <immintrin.h>
 
 /* Two overlapping eight-byte loads stay within each encoded group. */

@@ -35,7 +35,6 @@ void poly_pointwise_montgomery(poly *c, const poly *a, const poly *b);
 
 int  poly_chknorm(const poly *a, uint32_t B);
 void poly_uniform_seed(poly *a, const uint8_t *seed,int32_t seedbytes);
-int poly_uniform(poly *a, const uint8_t *buf, int32_t buflen);
 void poly_uniform_eta1_seed(poly *a, const uint8_t *seed, int32_t seedbytes);
 int poly_uniform_eta1(poly *a, const uint8_t *buf, int32_t buflen);
 

@@ -458,6 +458,11 @@ gauss_produce_record_x4(__m256i *sample_candidates, __m256i *squares, __m256i *e
     gauss_unpack_words_x4(&coarse, &random, &fill_lo, &fill_hi, a, b, c, record);
     coarse = gauss_cdt16_one_x4(coarse);
     gauss_construct_one_x4(&candidate, &square_lo, &square_hi, &exponent, coarse, fill_lo, fill_hi);
+    __m256i zero_reject = _mm256_and_si256(
+        _mm256_cmpeq_epi64(candidate, _mm256_setzero_si256()),
+        _mm256_cmpeq_epi64(_mm256_and_si256(random, _mm256_set1_epi64x(1)),
+                          _mm256_setzero_si256()));
+    valid = _mm256_andnot_si256(zero_reject, valid);
 #if BIT_GAUSS_PACKED_THRESHOLD
     random = _mm256_and_si256(_mm256_blendv_epi8(invalid_random, random, valid),
                               _mm256_load_si256(&nolsb_avx.vec));

@@ -13,6 +13,7 @@ typedef struct{
 	ALIGN(32) int16_t coeffs[PARAM_N];
 } poly;
 
+void poly_addq(poly *r);
 void poly_caddq(poly *r);
 void poly_caddq2(poly *r);
 void poly_reduce(poly *r);

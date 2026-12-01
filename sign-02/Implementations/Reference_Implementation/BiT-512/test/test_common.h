@@ -28,7 +28,7 @@ static void test_fill_message(uint8_t *msg, size_t len, unsigned int domain, uns
   }
 }
 
-#include "../drng.h"
-DRNG_ctx drng_algorithm;    /* defined+seeded by KAT_SIG.c in KAT builds */
-static DRNG_ctx test_rng;
+#include "drng.h"
+/* Seed the same context consumed by key generation and signing. */
+DRNG_ctx drng_algorithm;
 #endif

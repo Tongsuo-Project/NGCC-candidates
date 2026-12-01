@@ -94,7 +94,7 @@ static int rej_uniform_avx(uint16_t *r, int *cur, int n, const uint8_t *buf, int
     return pos;
 }
 
-static int rej_uniform(uint16_t *r, int *cur, int n, const uint8_t *buf, int buflen)
+static int rej_uniform(int16_t *r, int *cur, int n, const uint8_t *buf, int buflen)
 {
 	int ctr, pos;
 	int16_t val0, val1;
@@ -128,30 +128,31 @@ static int rej_uniform(uint16_t *r, int *cur, int n, const uint8_t *buf, int buf
 }
 #ifdef USE_NICCS_API
 
-void poly_uniform_seed(uint16_t *r,int n, const uint8_t *seed, int seedbytes)
+void poly_uniform_seed(int16_t *r,int n, const uint8_t *seed, int seedbytes)
 {
 	int cur = 0, off;
 	int buflen = 3 * KDF128RATE;
 	uint8_t buf[buflen];
 
 	int len = buflen;
+	int pos = len;
 	kdfstate ctx;
 	kdf_init(&ctx, seed, seedbytes);
 
 	while (cur + 21 < n)
 	{
 		kdf_squeezeblocks(buf, 3, &ctx);
-		rej_uniform(r, &cur, n, buf, len);
+		pos = rej_uniform(r, &cur, n, buf, len);
 	}
 
 	while (cur < n)
 	{
-		off = len & 0x3;
+		off = len - pos;
 		for (int i = 0; i < off; i++)
-			buf[i] = buf[len - off + 1];
+			buf[i] = buf[len - off + i];
 		kdf_squeezeblocks(&buf[off], 1, &ctx);
 		len = off + KDF128RATE;
-		rej_uniform(r, &cur, n, buf, len);
+		pos = rej_uniform(r, &cur, n, buf, len);
 	}
 }
 

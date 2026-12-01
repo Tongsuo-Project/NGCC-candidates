@@ -32,13 +32,13 @@ int verify32(const uint8_t *a, const uint8_t *b, size_t len)
 	int i;
 	__m256i ta, tb, r;
 	
-	ta = _mm256_load_si256((__m256i*)a);
-	tb = _mm256_load_si256((__m256i*)b);
+	ta = _mm256_load_si256((const __m256i*)a);
+	tb = _mm256_load_si256((const __m256i*)b);
 	r = _mm256_xor_si256(ta, tb);
 	for (i = 1; i < len/32; i++)
 	{ 
-		ta = _mm256_load_si256((__m256i*)&a[32 * i]);
-		tb = _mm256_load_si256((__m256i*)&b[32 * i]);
+		ta = _mm256_load_si256((const __m256i*)&a[32 * i]);
+		tb = _mm256_load_si256((const __m256i*)&b[32 * i]);
 		ta = _mm256_xor_si256(ta,tb);
 		r = _mm256_or_si256(r, ta);
 		
@@ -79,7 +79,7 @@ void cmov32(uint8_t *r, const uint8_t *x,uint8_t b)
 	__m128i t0, t1;
 	__m128i mask = _mm_set1_epi8(-b);
 
-	t0 = _mm_load_si128((__m128i*)x);
+	t0 = _mm_load_si128((const __m128i*)x);
 	t1 = _mm_load_si128((__m128i*)r);
 	t0 = _mm_xor_si128(t0, t1);
 	t0 = _mm_and_si128(t0, mask);
@@ -89,7 +89,7 @@ void cmov32(uint8_t *r, const uint8_t *x,uint8_t b)
 	__m256i t0, t1;
 	__m256i mask = _mm256_set1_epi8(-b);
 
-	t0 = _mm256_load_si256((__m256i*)x);
+	t0 = _mm256_load_si256((const __m256i*)x);
 	t1 = _mm256_load_si256((__m256i*)r);
 	t0 = _mm256_xor_si256(t0, t1);
 	t0 = _mm256_and_si256(t0, mask);
@@ -99,14 +99,14 @@ void cmov32(uint8_t *r, const uint8_t *x,uint8_t b)
 	__m256i t0, t1;
 	__m256i mask = _mm256_set1_epi8(-b);
 
-	t0 = _mm256_load_si256((__m256i*)x);
+	t0 = _mm256_load_si256((const __m256i*)x);
 	t1 = _mm256_load_si256((__m256i*)r);
 	t0 = _mm256_xor_si256(t0, t1);
 	t0 = _mm256_and_si256(t0, mask);
 	t1 = _mm256_xor_si256(t0, t1);
 	_mm256_storeu_si256((__m256i*)r, t1);
 
-	t0 = _mm256_load_si256((__m256i*) & x[32]);
+	t0 = _mm256_load_si256((const __m256i*) & x[32]);
 	t1 = _mm256_load_si256((__m256i*)&r[32]);
 	t0 = _mm256_xor_si256(t0, t1);
 	t0 = _mm256_and_si256(t0, mask);

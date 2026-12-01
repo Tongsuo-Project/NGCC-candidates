@@ -2,6 +2,9 @@
 /* Full-support Q16 rANS model. */
 #ifndef BIT256_RANS_MODEL_H
 #define BIT256_RANS_MODEL_H
+
+#include "rans_types.h"
+
 #if RANS_SCALE_BITS != 16
 #error "rANS precision mismatch"
 #endif

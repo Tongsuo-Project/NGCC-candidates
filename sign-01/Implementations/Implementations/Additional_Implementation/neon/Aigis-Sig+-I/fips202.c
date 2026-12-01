@@ -352,6 +352,125 @@ void KeccakF1600_StatePermute(uint64_t * state)
         #undef    round
 }
 
+static void keccak_inc_init(keccak_state *state)
+{
+  unsigned int i;
+  for (i = 0; i < 25; ++i)
+    state->s[i] = 0;
+  state->pos = 0;
+}
+
+static void keccak_inc_absorb(keccak_state *state, unsigned int rate, const uint8_t *in, size_t inlen)
+{
+  unsigned int i, pos = state->pos;
+
+  while (inlen >= rate - pos) {
+    if (pos == 0) {
+      for (i = 0; i < rate / 8; ++i)
+        state->s[i] ^= load64(in + 8 * i);
+      in += rate;
+    } else {
+      for (i = pos; i < rate; ++i)
+        state->s[i / 8] ^= (uint64_t)*in++ << (8 * (i % 8));
+    }
+    inlen -= rate - pos;
+    KeccakF1600_StatePermute(state->s);
+    pos = 0;
+  }
+  for (i = pos; i < pos + inlen; ++i)
+    state->s[i / 8] ^= (uint64_t)*in++ << (8 * (i % 8));
+  state->pos = i;
+}
+
+static void keccak_inc_finalize(keccak_state *state, unsigned int rate)
+{
+  unsigned int pos = state->pos;
+  state->s[pos / 8] ^= (uint64_t)0x1F << (8 * (pos % 8));
+  state->s[rate / 8 - 1] ^= UINT64_C(1) << 63;
+  state->pos = rate;
+}
+
+static void keccak_inc_squeeze(uint8_t *out, size_t outlen, keccak_state *state, unsigned int rate)
+{
+  unsigned int i, pos = state->pos;
+  size_t take;
+
+  while (outlen != 0) {
+    if (pos == rate) {
+      KeccakF1600_StatePermute(state->s);
+      pos = 0;
+    }
+    take = rate - pos;
+    if (take > outlen)
+      take = outlen;
+    for (i = pos; i < pos + take; ++i)
+      *out++ = (uint8_t)(state->s[i / 8] >> (8 * (i % 8)));
+    outlen -= take;
+    pos = i;
+  }
+  state->pos = pos;
+}
+
+void shake128_inc_init(keccak_state *state)
+{
+  keccak_inc_init(state);
+}
+
+void shake128_inc_absorb(keccak_state *state, const uint8_t *in, size_t inlen)
+{
+  keccak_inc_absorb(state, SHAKE128_RATE, in, inlen);
+}
+
+void shake128_inc_finalize(keccak_state *state)
+{
+  keccak_inc_finalize(state, SHAKE128_RATE);
+}
+
+void shake128_inc_squeeze(uint8_t *out, size_t outlen, keccak_state *state)
+{
+  keccak_inc_squeeze(out, outlen, state, SHAKE128_RATE);
+}
+
+void shake256_inc_init(keccak_state *state)
+{
+  keccak_inc_init(state);
+}
+
+void shake256_inc_absorb(keccak_state *state, const uint8_t *in, size_t inlen)
+{
+  keccak_inc_absorb(state, SHAKE256_RATE, in, inlen);
+}
+
+void shake256_inc_finalize(keccak_state *state)
+{
+  keccak_inc_finalize(state, SHAKE256_RATE);
+}
+
+void shake256_inc_squeeze(uint8_t *out, size_t outlen, keccak_state *state)
+{
+  keccak_inc_squeeze(out, outlen, state, SHAKE256_RATE);
+}
+
+void shake512_inc_init(keccak_state *state)
+{
+  keccak_inc_init(state);
+}
+
+void shake512_inc_absorb(keccak_state *state, const uint8_t *in, size_t inlen)
+{
+  keccak_inc_absorb(state, SHAKE512_RATE, in, inlen);
+}
+
+void shake512_inc_finalize(keccak_state *state)
+{
+  keccak_inc_finalize(state, SHAKE512_RATE);
+}
+
+void shake512_inc_squeeze(uint8_t *out, size_t outlen, keccak_state *state)
+{
+  keccak_inc_squeeze(out, outlen, state, SHAKE512_RATE);
+}
+
 #include <string.h>
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 
@@ -441,7 +560,7 @@ static void keccak_squeezeblocks(unsigned char *h, unsigned long long int nblock
 *              - const unsigned char *input:      pointer to input to be absorbed into s
 *              - unsigned long long inputByteLen: length of input in bytes
 **************************************************/
-void shake128_absorb(uint64_t *s, const unsigned char *input, unsigned int inputByteLen)
+void shake128_absorb(uint64_t *s, const unsigned char *input, unsigned long long inputByteLen)
 {
   keccak_absorb(s, SHAKE128_RATE, input, inputByteLen, 0x1F);
 }
@@ -511,7 +630,7 @@ void shake256_squeezeblocks(unsigned char *output,
 *              - const unsigned char *input:      pointer to input to be absorbed into s
 *              - unsigned long long inputByteLen: length of input in bytes
 **************************************************/
-void shake512_absorb(uint64_t* s, const unsigned char* input, unsigned int inputByteLen)
+void shake512_absorb(uint64_t* s, const unsigned char* input, unsigned long long inputByteLen)
 {
     keccak_absorb(s, SHAKE512_RATE, input, inputByteLen, 0x1F);
 }

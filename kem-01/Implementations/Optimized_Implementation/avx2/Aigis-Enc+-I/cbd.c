@@ -10,7 +10,7 @@ void cbd1(int16_t *r, const uint8_t *buf) {
     const __m256i mask01 = _mm256_set1_epi8(0x01);
     for (int i = 0; i < PARAM_N / 128 ; i++)
     {
-        f0 = _mm256_load_si256(buf + 32 * i);
+        f0 = _mm256_load_si256((const __m256i *)(buf + 32 * i));
 
         f1 = _mm256_srli_epi16(f0,1);
         f0 = _mm256_and_si256(f0, mask55);
@@ -46,20 +46,20 @@ void cbd1(int16_t *r, const uint8_t *buf) {
         f2 = _mm256_cvtepi8_epi16(_mm256_castsi256_si128(t1));
         f3 = _mm256_cvtepi8_epi16(_mm256_extracti128_si256(t1, 1));
 
-        _mm256_store_si256(r + 128 * i, f0);
-        _mm256_store_si256(r + 128 * i + 16, f2);
-        _mm256_store_si256(r + 128 * i + 64, f1);
-        _mm256_store_si256(r + 128 * i + 80, f3);
+        _mm256_store_si256((__m256i *)(r + 128 * i), f0);
+        _mm256_store_si256((__m256i *)(r + 128 * i + 16), f2);
+        _mm256_store_si256((__m256i *)(r + 128 * i + 64), f1);
+        _mm256_store_si256((__m256i *)(r + 128 * i + 80), f3);
 
         f0 = _mm256_cvtepi8_epi16(_mm256_castsi256_si128(t2));
         f1 = _mm256_cvtepi8_epi16(_mm256_extracti128_si256(t2, 1));
         f2 = _mm256_cvtepi8_epi16(_mm256_castsi256_si128(t3));
         f3 = _mm256_cvtepi8_epi16(_mm256_extracti128_si256(t3, 1));
 
-        _mm256_store_si256(r + 128 * i + 32, f0);
-        _mm256_store_si256(r + 128 * i + 48, f2);
-        _mm256_store_si256(r + 128 * i + 96, f1);
-        _mm256_store_si256(r + 128 * i + 112, f3);
+        _mm256_store_si256((__m256i *)(r + 128 * i + 32), f0);
+        _mm256_store_si256((__m256i *)(r + 128 * i + 48), f2);
+        _mm256_store_si256((__m256i *)(r + 128 * i + 96), f1);
+        _mm256_store_si256((__m256i *)(r + 128 * i + 112), f3);
     }
     
 }
@@ -71,7 +71,7 @@ void cbd2(int16_t *r, const uint8_t *buf) {
 	const __m256i mask03 = _mm256_set1_epi8(0x03);
 	const __m256i mask0F = _mm256_set1_epi8(0x0F);
     for (int i = 0; i < PARAM_N / 64; i++) {
-        f0 = _mm256_load_si256(buf + 32 * i);
+        f0 = _mm256_load_si256((const __m256i *)(buf + 32 * i));
 
         f1 = _mm256_srli_epi16(f0, 1);
         f0 = _mm256_and_si256(mask55, f0);
@@ -98,10 +98,10 @@ void cbd2(int16_t *r, const uint8_t *buf) {
         f2 = _mm256_cvtepi8_epi16(_mm256_castsi256_si128(f3));
         f3 = _mm256_cvtepi8_epi16(_mm256_extracti128_si256(f3, 1));
 
-        _mm256_store_si256(r + 64 * i, f0);
-        _mm256_store_si256(r + 64 * i + 16, f2);
-        _mm256_store_si256(r + 64 * i + 32, f1);
-        _mm256_store_si256(r + 64 * i + 48, f3);
+        _mm256_store_si256((__m256i *)(r + 64 * i), f0);
+        _mm256_store_si256((__m256i *)(r + 64 * i + 16), f2);
+        _mm256_store_si256((__m256i *)(r + 64 * i + 32), f1);
+        _mm256_store_si256((__m256i *)(r + 64 * i + 48), f3);
     }
 }
 
@@ -110,12 +110,12 @@ void cbd3(int16_t  r[PARAM_N], const uint8_t* buf)
 {
 	ALIGN(32) int16_t t[PARAM_N];
 	__m256i d0, d1;
-	cbd1(r, buf);
-	cbd2(t, buf + PARAM_N/4);
+	cbd2(r, buf);
+	cbd1(t, buf + PARAM_N/2);
 	for (int i = 0; i < PARAM_N/16; i++)
 	{
-		d0 = _mm256_loadu_si256(&r[16 * i]);
-		d1 = _mm256_loadu_si256(&t[16 * i]);
+		d0 = _mm256_loadu_si256((const __m256i *)&r[16 * i]);
+		d1 = _mm256_loadu_si256((const __m256i *)&t[16 * i]);
 		d0 = _mm256_add_epi16(d0, d1);
 		_mm256_storeu_si256((__m256i*) & r[16 * i], d0);
 	}
@@ -130,7 +130,7 @@ void cbd4(int16_t *r, const uint8_t *buf)
 
 	for (int i = 0; i < PARAM_N / 32; i++)
 	{
-		e = _mm256_loadu_si256(buf + i * 32);
+		e = _mm256_loadu_si256((const __m256i *)(buf + i * 32));
 		d = _mm256_and_si256(e, mask55);
 		t = _mm256_srli_epi16(e, 1);
 		t = _mm256_and_si256(t, mask55);
@@ -148,14 +148,14 @@ void cbd4(int16_t *r, const uint8_t *buf)
 
 		d = _mm256_cvtepi8_epi16(_mm256_castsi256_si128(t));
 		e = _mm256_cvtepi8_epi16(_mm256_extracti128_si256(t, 1));
-		_mm256_storeu_si256(r + 32 * i, d);
-		_mm256_storeu_si256(r + 32 * i + 16, e);
+		_mm256_storeu_si256((__m256i *)(r + 32 * i), d);
+		_mm256_storeu_si256((__m256i *)(r + 32 * i + 16), e);
 	}
 }
 
 void cbd5(int16_t  r[PARAM_N], const uint8_t* buf)
 {
-	int16_t  t[PARAM_N];
+	ALIGN(32) int16_t t[PARAM_N];
 	int i;
 	cbd4(r, buf);
 	cbd1(t, buf + PARAM_N);
@@ -172,8 +172,8 @@ void cbd6(int16_t  r[PARAM_N], const uint8_t* buf)
 	cbd2(t, buf + PARAM_N);
 	for (i = 0; i < PARAM_N/16; i++)
 	{
-		d0 = _mm256_loadu_si256(&r[16 * i]);
-		d1 = _mm256_loadu_si256(&t[16 * i]);
+		d0 = _mm256_loadu_si256((const __m256i *)&r[16 * i]);
+		d1 = _mm256_loadu_si256((const __m256i *)&t[16 * i]);
 		d0 = _mm256_add_epi16(d0, d1);
 		_mm256_storeu_si256((__m256i*) & r[16 * i], d0);
 	}

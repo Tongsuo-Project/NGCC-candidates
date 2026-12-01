@@ -4,10 +4,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-/* Activate when interested in CSV results
-#define CSV_PRINT
-*/
-
+/* Define CSV_PRINT for CSV output. */
 
 void print_results(const char *s, uint64_t *t, size_t tlen);
 

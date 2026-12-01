@@ -122,12 +122,6 @@ int poly_sample_S1_x4(poly *out[4], size_t count, const uint8_t *seed, uint16_t 
 {
     if (count == 0 || count > 4)
         return -1;
-#if !BIT_USE_SHAKE
-    for (size_t lane = 0; lane < count; lane++)
-        if (poly_sample_S1(out[lane], seed, nonce) != 0) {
-            return -1;
-        }
-#else
     BIT_ALIGN_64 uint8_t msg[4][BIT_SEEDBYTES + sizeof(uint16_t)];
     BIT_ALIGN_64 uint8_t buf[4][BIT_SAMPLE_S1_BUFLEN];
 
@@ -144,7 +138,6 @@ int poly_sample_S1_x4(poly *out[4], size_t count, const uint8_t *seed, uint16_t 
     *nonce = (uint16_t)(*nonce + count);
     bit_secure_zero(msg, sizeof(msg));
     bit_secure_zero(buf, sizeof(buf));
-#endif
     return 0;
 }
 

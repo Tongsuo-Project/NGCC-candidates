@@ -4,12 +4,14 @@
  * Replaces x86 rdtsc with PERF_COUNT_HW_CPU_CYCLES, which reads
  * the PMU hardware cycle counter — equivalent to rdtsc on x86.
  *
- * The perf event file descriptor is opened once at program startup
- * via __attribute__((constructor)) and closed at exit via
- * __attribute__((destructor)). Upper-layer benchmark code requires
- * no modifications.
+ * The perf event file descriptor is opened on the first cpucycles() call
+ * and closed at exit via __attribute__((destructor)). KAT binaries link
+ * this module but do not require PMU access unless they request timing.
  */
 
+#ifndef _GNU_SOURCE
+#define _GNU_SOURCE
+#endif
 #define _POSIX_C_SOURCE 200809L
 #include "cpucycles.h"
 
@@ -51,10 +53,9 @@ static long perf_event_open(struct perf_event_attr *hw_event,
 }
 
 /*
- * Automatically called before main().
+ * Called lazily by cpucycles(), only when timing is requested.
  * Opens a perf event counting hardware CPU cycles in user-space only.
  */
-__attribute__((constructor))
 static void cpucycles_init(void)
 {
     struct perf_event_attr pe;
@@ -109,6 +110,8 @@ static void cpucycles_fini(void)
 uint64_t cpucycles(void)
 {
     long long count = 0;
+    if (perf_fd < 0)
+        cpucycles_init();
     if (read(perf_fd, &count, sizeof(count)) != sizeof(count)) {
         perror("cpucycles: read failed");
         return 0;

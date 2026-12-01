@@ -2,8 +2,8 @@
   {
     "id": "kem-01",
     "name": "Aigis-Enc+",
-    "source_checked_date": "2026-10-20",
-    "source_url": "https://list.niccs.org.cn/archives/list/pkcforum@list.niccs.org.cn/message/GGSOU5DK46JKEP27W2B3KRRAJWCW7CLZ/attachment/4/Aigis-Enc.zip",
+    "source_checked_date": "2026-11-30",
+    "source_url": "https://aigis.team/codes/Aigis-Enc/v1.0.2/Aigis-Enc+_ref_v1.0.2.tar.gz",
     "source_kind": "latest-author-revision",
     "withdrawn": false,
     "parameters": [
@@ -13,8 +13,20 @@
     ],
     "archives": [
       {
-        "path": "ngcc_provider/ngcc/metadata/kem-01-revision.zip",
-        "sha256": "c8c633aa1ae8d5848668f242b3b123e62a1a680d48ce58c85fb0bfcea0928271"
+        "path": "ngcc_provider/ngcc/metadata/Aigis-Enc+_ref_v1.0.2.tar.gz",
+        "sha256": "86b916ff61a0605715b2e764fdc6f52a4ee3db9c1d94bf0155304101876d17bb"
+      },
+      {
+        "path": "ngcc_provider/ngcc/metadata/Aigis-Enc+_avx2_v1.0.2.tar.gz",
+        "sha256": "f7a1957fc045262f23de308376d14deea802d935b72ca92d08e9a09ce8103325"
+      },
+      {
+        "path": "ngcc_provider/ngcc/metadata/Aigis-Enc+_aarch64_v1.0.2.tar.gz",
+        "sha256": "74ea14d3800164858a141d7e56a5a95194773303c3465b4a731c69acc1bf65c4"
+      },
+      {
+        "path": "ngcc_provider/ngcc/metadata/Aigis-Enc+_neon_v1.0.2.tar.gz",
+        "sha256": "e323d2dee80eebdbe8bd168980974131b92a2aa2eb64aba71895dda65ae370b9"
       }
     ]
   },
@@ -626,7 +638,7 @@
         "sha256": "24a3986a4fbb852a677267a6443756328eae3642af770e767fe38f8291f294db"
       }
     ],
-    "version_limitation": "2026-10-08 团队宣布修订；未找到可下载新版源码，2026-10-21 官方包完整下载哈希仍与初始包一致。当前集成的是可获取官方包，不能当作公告修订版。",
+    "version_limitation": "2026-10-08 \u56e2\u961f\u5ba3\u5e03\u4fee\u8ba2\uff1b\u672a\u627e\u5230\u53ef\u4e0b\u8f7d\u65b0\u7248\u6e90\u7801\uff0c2026-10-21 \u5b98\u65b9\u5305\u5b8c\u6574\u4e0b\u8f7d\u54c8\u5e0c\u4ecd\u4e0e\u521d\u59cb\u5305\u4e00\u81f4\u3002\u5f53\u524d\u96c6\u6210\u7684\u662f\u53ef\u83b7\u53d6\u5b98\u65b9\u5305\uff0c\u4e0d\u80fd\u5f53\u4f5c\u516c\u544a\u4fee\u8ba2\u7248\u3002",
     "version_evidence": "ngcc/metadata/qctm-source-availability.json"
   },
   {
@@ -806,8 +818,8 @@
   {
     "id": "sign-01",
     "name": "Aigis-Sig+",
-    "source_checked_date": "2026-10-20",
-    "source_url": "https://list.niccs.org.cn/archives/list/pkcforum@list.niccs.org.cn/message/2BWLA2SMHII22YXJM6EWHVGE26WKG2PG/attachment/4/Aigis-sig_Implementations_v1.0.1.zip",
+    "source_checked_date": "2026-11-30",
+    "source_url": "https://aigis.team/codes/Aigis-sig/v1.0.2/Aigis-sig+_ref_v1.0.2.tar.gz",
     "source_kind": "latest-author-revision",
     "withdrawn": false,
     "parameters": [
@@ -817,16 +829,28 @@
     ],
     "archives": [
       {
-        "path": "ngcc_provider/ngcc/metadata/sign-01-revision.zip",
-        "sha256": "0b135bc02513b453d048d38b7ff0587e25f423e5a7cf8fbc6800d5465a7b401f"
+        "path": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+        "sha256": "45f43eaadfb263b916f988804bd7d6b803ca5000086fef828971ff0fdd6db253"
+      },
+      {
+        "path": "ngcc_provider/ngcc/metadata/Aigis-sig+_avx2_v1.0.2.tar.gz",
+        "sha256": "50b5d95a26cf114b0912392e2dbd9d69707f9a96b66360618302b8e48399e765"
+      },
+      {
+        "path": "ngcc_provider/ngcc/metadata/Aigis-sig+_aarch64_v1.0.2.tar.gz",
+        "sha256": "f30446aa1a2d306af186d3e7d921dab017fc87b9df91f25201566fa477ae1af9"
+      },
+      {
+        "path": "ngcc_provider/ngcc/metadata/Aigis-sig+_neon_v1.0.2.tar.gz",
+        "sha256": "c6c1a5f7619684a3da5cf44c7ea1b8fedaf50809de0103c379b35fdc9b1ae6e0"
       }
     ]
   },
   {
     "id": "sign-02",
     "name": "BiT",
-    "source_checked_date": "2026-10-20",
-    "source_url": "https://light-lattice.org/bit/implementations/20261012/BiT-20261012.zip",
+    "source_checked_date": "2026-11-30",
+    "source_url": "https://light-lattice.org/bit/implementations/20261106/BiT-20261106.zip",
     "source_kind": "latest-author-revision",
     "withdrawn": false,
     "parameters": [
@@ -837,7 +861,7 @@
     "archives": [
       {
         "path": "ngcc_provider/ngcc/metadata/sign-02-revision.zip",
-        "sha256": "f798dc3ca5593a1468e88a699f8dd158da2f67b97cb93cee0cbe0fcb483b1037"
+        "sha256": "78c81637e99c33485167a9545ffa28e3ecb928a08c38a3e93bedaf8b3c7c4be9"
       }
     ]
   },
@@ -866,7 +890,7 @@
   },
   {
     "id": "sign-04",
-    "name": "cedrus-α",
+    "name": "cedrus-\u03b1",
     "source_checked_date": "2026-10-20",
     "source_url": "https://www.niccs.org.cn/niccs/Proposal/Public-Key%20Cryptographic%20Algorithms/Round%201%20candidates/cedrus-%CE%B1.zip",
     "source_kind": "official-round-1-package",
@@ -881,7 +905,7 @@
     ],
     "archives": [
       {
-        "path": "aux_note_20260919/iccs_pkgs/cedrus-α.zip",
+        "path": "aux_note_20260919/iccs_pkgs/cedrus-\u03b1.zip",
         "sha256": "b90559ca94bda0130420f91fa52eeb242063a57188c766037c1b234ec3af563b"
       }
     ]
@@ -958,8 +982,8 @@
   {
     "id": "sign-08",
     "name": "DARTS",
-    "source_checked_date": "2026-10-31",
-    "source_url": "https://github.com/MathEternal/DARTS-NGCC/commit/98687cf6910c1409d188464c9ceff69cbf409cc4",
+    "source_checked_date": "2026-11-30",
+    "source_url": "https://github.com/MathEternal/DARTS-NGCC/commit/bc1182b1a03063ee1abff191b1c545d9ec26e95e",
     "source_kind": "latest-author-revision",
     "withdrawn": false,
     "parameters": [
@@ -970,10 +994,10 @@
     "archives": [
       {
         "path": "ngcc_provider/ngcc/metadata/sign-08-revision.zip",
-        "sha256": "6974090d6b1c709391376b0a651291c51ccf3618fa280a1859ed5e55c1515198"
+        "sha256": "61ca42a351097a852f3d27991917734714b7032b015425faa6dc6f64c474c8f5"
       }
     ],
-    "commit": "98687cf6910c1409d188464c9ceff69cbf409cc4"
+    "commit": "bc1182b1a03063ee1abff191b1c545d9ec26e95e"
   },
   {
     "id": "sign-09",

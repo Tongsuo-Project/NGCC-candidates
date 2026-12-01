@@ -7,6 +7,8 @@
 #include "hashkdf.h"
 #include "api.h"
 
+#define DECOMPRESS_LAST_BLOCK (PARAM_N / 16 - 1)
+
 
 const int16_t NTT_Y[PARAM_N] = { -1103,1103,430,-430,555,-555,843,-843,-1251,1251,871,-871,1550,-1550,105,-105,422,-422,587,-587,177,-177,-235,235,-291,291,-460,460,1574,-1574,1653,-1653,-246,246,778,-778,1159,-1159,-147,147,-777,777,1483,-1483,-602,602,1119,-1119,-1590,1590,644,-644,-872,872,349,-349,418,-418,329,-329,-156,156,-75,75,817,-817,1097,-1097,603,-603,610,-610,1322,-1322,-1285,1285,-1465,1465,384,-384,-1215,1215,-136,136,1218,-1218,-1335,1335,-874,874,220,-220,-1187,1187,-1659,1659,-1185,1185,-1530,1530,-1278,1278,794,-794,-1510,1510,-854,854,-870,870,478,-478,-108,108,-308,308,996,-996,991,-991,958,-958,-1460,1460,1522,-1522,1628,-1628 };
 
@@ -93,7 +95,7 @@ void poly_compress(uint8_t r[POLY_COMPRESSED_BYTES + 10], const poly *a)
 #error "unsupported PARAM_N"
 #endif
 	{
-		d0 = _mm256_loadu_si256((__m256i *)&a->coeffs[16 * i]);
+		d0 = _mm256_loadu_si256((const __m256i *)&a->coeffs[16 * i]);
 		d0 = _mm256_add_epi16(d0, hfq);
 		d0 = _mm256_mulhi_epi16(d0, fdiv);
 		d0 = _mm256_srli_epi16(d0, shift);
@@ -125,7 +127,7 @@ void poly_compress(uint8_t r[POLY_COMPRESSED_BYTES + 10], const poly *a)
 #elif PARAM_N == 2048
 	i = 126;
 #endif
-	d0 = _mm256_loadu_si256((__m256i *)&a->coeffs[16 * i]);
+	d0 = _mm256_loadu_si256((const __m256i *)&a->coeffs[16 * i]);
 	d0 = _mm256_add_epi16(d0, hfq);
 	d0 = _mm256_mulhi_epi16(d0, fdiv);
 	d0 = _mm256_srli_epi16(d0, shift);
@@ -152,7 +154,7 @@ void poly_compress(uint8_t r[POLY_COMPRESSED_BYTES + 10], const poly *a)
 	memcpy(&r[6 * i], tmp, 12);
 	i++;
 
-	d0 = _mm256_loadu_si256((__m256i *)&a->coeffs[16 * i]);
+	d0 = _mm256_loadu_si256((const __m256i *)&a->coeffs[16 * i]);
 	d0 = _mm256_add_epi16(d0, hfq);
 	d0 = _mm256_mulhi_epi16(d0, fdiv);
 	d0 = _mm256_srli_epi16(d0, shift);
@@ -196,7 +198,7 @@ void poly_compress(uint8_t r[POLY_COMPRESSED_BYTES + 10], const poly *a)
 #error "unsupported PARAM_N"
 #endif
 	{
-		d0 = _mm256_loadu_si256((__m256i *)&a->coeffs[16 * i]);
+		d0 = _mm256_loadu_si256((const __m256i *)&a->coeffs[16 * i]);
 		d0 = _mm256_add_epi16(d0, hfq);
 		d0 = _mm256_mulhi_epi16(d0, fdiv);
 		d0 = _mm256_srli_epi16(d0, shift);
@@ -217,7 +219,7 @@ void poly_compress(uint8_t r[POLY_COMPRESSED_BYTES + 10], const poly *a)
 #elif PARAM_N == 2048
 	i = 127;
 #endif
-	d0 = _mm256_loadu_si256((__m256i *)&a->coeffs[16 * i]);
+	d0 = _mm256_loadu_si256((const __m256i *)&a->coeffs[16 * i]);
 	d0 = _mm256_add_epi16(d0, hfq);
 	d0 = _mm256_mulhi_epi16(d0, fdiv);
 	d0 = _mm256_srli_epi16(d0, shift);
@@ -331,7 +333,9 @@ void poly_decompress(poly *r, const uint8_t *a)
 	const __m256i mask16 = _mm256_set1_epi16(7 << 12);
 	for (i = 0; i < PARAM_N / 16; i++)
 	{
-		d0 = _mm256_broadcastq_epi64(*(__m128i *)&a[i * 6]);
+		t = _mm_loadu_si32(&a[i * 6]);
+		t = _mm_unpacklo_epi32(t, _mm_loadu_si16(&a[i * 6 + 4]));
+		d0 = _mm256_broadcastq_epi64(t);
 		d0 = _mm256_shuffle_epi8(d0, idx8);
 		d0 = _mm256_srlv_epi32(d0, shift);
 		d1 = _mm256_slli_epi32(d0, 13);
@@ -343,9 +347,9 @@ void poly_decompress(poly *r, const uint8_t *a)
 	}
 #elif BITS_C2 == 4
 	const __m256i mask16 = _mm256_set1_epi16(15 << 11);
-	for (i = 0; i < PARAM_N / 16; i++)
+	for (i = 0; i < DECOMPRESS_LAST_BLOCK; i++)
 	{
-		t = _mm_loadu_si128(&a[i * 8]);
+		t = _mm_loadu_si128((const __m128i *)&a[i * 8]);
 		// d0 = _mm256_cvtepu8_epi32(*(__m128i *)&a[i * 8]);
 		d0 = _mm256_cvtepu8_epi32(t);
 		d0 = _mm256_slli_epi32(d0, 11);
@@ -356,6 +360,17 @@ void poly_decompress(poly *r, const uint8_t *a)
 		d0 = _mm256_mulhrs_epi16(d1, q16x);
 		_mm256_storeu_si256((__m256i *)&r->coeffs[16 * i], d0);
 	}
+
+	/* Read exactly 8 bytes from the final block. */
+	t = _mm_loadl_epi64((const __m128i *)&a[8 * DECOMPRESS_LAST_BLOCK]);
+	d0 = _mm256_cvtepu8_epi32(t);
+	d0 = _mm256_slli_epi32(d0, 11);
+	d1 = _mm256_slli_epi32(d0, 12);
+	d0 = _mm256_or_si256(d0, d1);
+	d1 = _mm256_and_si256(d0, mask16);
+
+	d0 = _mm256_mulhrs_epi16(d1, q16x);
+	_mm256_storeu_si256((__m256i *)&r->coeffs[16 * DECOMPRESS_LAST_BLOCK], d0);
 
 #elif BITS_C2 == 5
 	const __m256i permu = _mm256_set_epi32(4, 3, 2, 1, 3, 2, 1, 0);
@@ -400,7 +415,7 @@ void poly_tobytes(uint8_t r[POLY_BYTES + 6], const poly *a)
 
 	for (i = 0; i < PARAM_N / 16; i++)
 	{
-		d0 = _mm256_loadu_si256((__m256i *)&a->coeffs[16 * i]);
+		d0 = _mm256_loadu_si256((const __m256i *)&a->coeffs[16 * i]);
 		d1 = _mm256_and_si256(d0, himask32);
 		d0 = _mm256_and_si256(d0, lomask32);
 		d1 = _mm256_srli_epi32(d1, 4);
@@ -424,7 +439,7 @@ void poly_frombytes(poly *r, const uint8_t *a)
 
 	for (i = 0; i < PARAM_N / 16; i++)
 	{
-		d0 = _mm256_loadu_si256((__m256i *)&a[24 * i]);
+		d0 = _mm256_loadu_si256((const __m256i *)&a[24 * i]);
 		d1 = _mm256_permutevar8x32_epi32(d0, permu);
 		d1 = _mm256_shuffle_epi8(d1, idx8);
 		d0 = _mm256_slli_epi32(d1, 4);
@@ -813,7 +828,7 @@ void poly_frommsg(poly* r, const uint8_t msg[SEED_BYTES])
 
 	for (j = 0; j < SEED_BYTES / 16; j++)
 	{
-		tmp = _mm_loadu_si128((__m128i*) & msg[j * 16]);
+		tmp = _mm_loadu_si128((const __m128i*) & msg[j * 16]);
 		for (i = 0; i < 4; i++)
 		{
 			a[i] = _mm256_broadcastd_epi32(tmp);
@@ -865,55 +880,66 @@ void poly_tomsg(uint8_t msg[64], const poly* r)
 	int i, j, small;
 	__m256i u, v, mask;
 	const __m256i q16x = _mm256_set1_epi16(PARAM_Q);
-	const __m256i hfq = _mm256_set1_epi16(PARAM_Q / 2);
+	const __m256i hfq = _mm256_set1_epi16((PARAM_Q + 1) / 2);
+	const __m256i lower = _mm256_set1_epi16(-(PARAM_Q - 1) / 2);
+	const __m256i threshold = _mm256_set1_epi16(PARAM_Q - 1);
 
 	for (i = 0; i < PARAM_N / NTT_DIM; i++)
 		for (j = 0; j < NTT_DIM / 64; j++)
 		{
-			v = _mm256_loadu_si256((__m256i*) & r->coeffs[NTT_DIM * i + 16 * j]);
+			v = _mm256_loadu_si256((const __m256i*) & r->coeffs[NTT_DIM * i + 16 * j]);
 			mask = _mm256_srai_epi16(v, 15);
 			mask = _mm256_and_si256(mask, q16x);
 			v = _mm256_add_epi16(v, mask);
 
 			v = _mm256_sub_epi16(v, hfq);
+			// Use the centered representative before taking the absolute value.
+			mask = _mm256_cmpgt_epi16(lower, v);
+			v = _mm256_add_epi16(v, _mm256_and_si256(mask, q16x));
 			mask = _mm256_srai_epi16(v, 15);
 			v = _mm256_add_epi16(v, mask);
 			u = _mm256_xor_si256(v, mask);
 
-			v = _mm256_loadu_si256((__m256i*) & r->coeffs[NTT_DIM * i + NTT_DIM / 4 + 16 * j]);
+			v = _mm256_loadu_si256((const __m256i*) & r->coeffs[NTT_DIM * i + NTT_DIM / 4 + 16 * j]);
 			mask = _mm256_srai_epi16(v, 15);
 			mask = _mm256_and_si256(mask, q16x);
 			v = _mm256_add_epi16(v, mask);
 
 			v = _mm256_sub_epi16(v, hfq);
+			mask = _mm256_cmpgt_epi16(lower, v);
+			v = _mm256_add_epi16(v, _mm256_and_si256(mask, q16x));
 			mask = _mm256_srai_epi16(v, 15);
 			v = _mm256_add_epi16(v, mask);
 			v = _mm256_xor_si256(v, mask);
 			u = _mm256_add_epi16(u, v);
 
-			v = _mm256_loadu_si256((__m256i*) & r->coeffs[NTT_DIM * i + NTT_DIM / 2 + 16 * j]);
+			v = _mm256_loadu_si256((const __m256i*) & r->coeffs[NTT_DIM * i + NTT_DIM / 2 + 16 * j]);
 			mask = _mm256_srai_epi16(v, 15);
 			mask = _mm256_and_si256(mask, q16x);
 			v = _mm256_add_epi16(v, mask);
 
 			v = _mm256_sub_epi16(v, hfq);
+			mask = _mm256_cmpgt_epi16(lower, v);
+			v = _mm256_add_epi16(v, _mm256_and_si256(mask, q16x));
 			mask = _mm256_srai_epi16(v, 15);
 			v = _mm256_add_epi16(v, mask);
 			v = _mm256_xor_si256(v, mask);
 			u = _mm256_add_epi16(u, v);
 
-			v = _mm256_loadu_si256((__m256i*) & r->coeffs[NTT_DIM * i + 3 * NTT_DIM / 4 + 16 * j]);
+			v = _mm256_loadu_si256((const __m256i*) & r->coeffs[NTT_DIM * i + 3 * NTT_DIM / 4 + 16 * j]);
 			mask = _mm256_srai_epi16(v, 15);
 			mask = _mm256_and_si256(mask, q16x);
 			v = _mm256_add_epi16(v, mask);
 
 			v = _mm256_sub_epi16(v, hfq);
+			mask = _mm256_cmpgt_epi16(lower, v);
+			v = _mm256_add_epi16(v, _mm256_and_si256(mask, q16x));
 			mask = _mm256_srai_epi16(v, 15);
 			v = _mm256_add_epi16(v, mask);
 			v = _mm256_xor_si256(v, mask);
 			u = _mm256_add_epi16(u, v);
 
-			v = _mm256_sub_epi16(u, q16x);
+			v = _mm256_sub_epi16(u, threshold);
 
 			small = _mm256_movemask_epi8(v);
 			small = _pext_u32(small, 0xAAAAAAAA);
@@ -951,6 +977,7 @@ void poly_addq(poly *r)
 }
 void poly_caddq2(poly *r)
 {
+	// Reduce [-2*PARAM_Q, 2*PARAM_Q) to [0, PARAM_Q).
 	int i;
 	__m256i * pr = (__m256i *) r->coeffs;
 	__m256i q16x = _mm256_set1_epi16(PARAM_Q);
@@ -966,6 +993,10 @@ void poly_caddq2(poly *r)
 		d = _mm256_srai_epi16(t, 15);
 		d = _mm256_and_si256(q16x, d);
 		t = _mm256_add_epi16(t, d);
+		t = _mm256_sub_epi16(t, q16x);
+		d = _mm256_srai_epi16(t, 15);
+		d = _mm256_and_si256(q16x, d);
+		t = _mm256_add_epi16(t, d);
 		_mm256_storeu_si256((__m256i*)&r->coeffs[16 * i], t);
 	}
 }
@@ -973,8 +1004,8 @@ void poly_caddq2(poly *r)
 void poly_add(poly *r, const poly *a, const poly *b)
 {
 	int i;
-	__m256i * pa = (__m256i *) a->coeffs;
-	__m256i * pb = (__m256i *) b->coeffs;
+	const __m256i * pa = (const __m256i *) a->coeffs;
+	const __m256i * pb = (const __m256i *) b->coeffs;
 	__m256i * pr = (__m256i *) r->coeffs;
 
 	for (i = 0; i < PARAM_N / 16; i++)
@@ -984,8 +1015,8 @@ void poly_add(poly *r, const poly *a, const poly *b)
 void poly_sub(poly *r, const poly *a, const poly *b)
 {
 	int i;
-	__m256i * pa = (__m256i *) a->coeffs;
-	__m256i * pb = (__m256i *) b->coeffs;
+	const __m256i * pa = (const __m256i *) a->coeffs;
+	const __m256i * pb = (const __m256i *) b->coeffs;
 	__m256i * pr = (__m256i *) r->coeffs;
 
 	for (i = 0; i < PARAM_N / 16; i++)
@@ -1089,9 +1120,9 @@ static inline void mont_mul4(int16_t* r, const int16_t* a, const int16_t* b)//mu
 	for (i = 0; i < NTT_DIM / 16; i++)
 	{
 		for (j = 0; j < 4; j++)
-			t[j] = _mm256_loadu_si256((__m256i*) & a[j * NTT_DIM + 16 * i]);//a0,a1,a2,a3
+			t[j] = _mm256_loadu_si256((const __m256i*) & a[j * NTT_DIM + 16 * i]);//a0,a1,a2,a3
 		for (j = 0; j < 4; j++)
-			t[4 + j] = _mm256_loadu_si256((__m256i*) & b[j * NTT_DIM + 16 * i]);//b0,b1,b2,b3
+			t[4 + j] = _mm256_loadu_si256((const __m256i*) & b[j * NTT_DIM + 16 * i]);//b0,b1,b2,b3
 
 
 		dh = _mm256_mulhi_epi16(t[0], t[4]);
@@ -1258,12 +1289,12 @@ static inline void mont_mul8(int16_t* r, const int16_t* a, const int16_t* b)
 	int i;
 	for (i = 0; i < 4 * NTT_DIM / 16; i++)
 	{
-		v[0] = _mm256_loadu_si256((__m256i*) & a[16 * i]);//a0,a1,a2,a3
-		v[1] = _mm256_loadu_si256((__m256i*) & a[4 * NTT_DIM + 16 * i]);
+		v[0] = _mm256_loadu_si256((const __m256i*) & a[16 * i]);//a0,a1,a2,a3
+		v[1] = _mm256_loadu_si256((const __m256i*) & a[4 * NTT_DIM + 16 * i]);
 		v[0] = _mm256_add_epi16(v[0], v[1]);
 
-		v[1] = _mm256_load_si256((__m256i*) & b[16 * i]);//a0,a1,a2,a3
-		v[2] = _mm256_load_si256((__m256i*) & b[4 * NTT_DIM + 16 * i]);
+		v[1] = _mm256_load_si256((const __m256i*) & b[16 * i]);//a0,a1,a2,a3
+		v[2] = _mm256_load_si256((const __m256i*) & b[4 * NTT_DIM + 16 * i]);
 		v[1] = _mm256_add_epi16(v[1], v[2]);
 
 		_mm256_storeu_si256((__m256i*) & t1[16 * i], v[0]);
@@ -1334,12 +1365,12 @@ static inline void mont_mul16(int16_t* r, const int16_t* a, const int16_t* b)
 	int i;
 	for (i = 0; i < 8 * NTT_DIM / 16; i++)
 	{
-		v[0] = _mm256_loadu_si256((__m256i*) & a[16 * i]);//a0,a1,a2,a3
-		v[1] = _mm256_loadu_si256((__m256i*) & a[8 * NTT_DIM + 16 * i]);
+		v[0] = _mm256_loadu_si256((const __m256i*) & a[16 * i]);//a0,a1,a2,a3
+		v[1] = _mm256_loadu_si256((const __m256i*) & a[8 * NTT_DIM + 16 * i]);
 		v[0] = _mm256_add_epi16(v[0], v[1]);
 
-		v[1] = _mm256_loadu_si256((__m256i*) & b[16 * i]);//a0,a1,a2,a3
-		v[2] = _mm256_loadu_si256((__m256i*) & b[8 * NTT_DIM + 16 * i]);
+		v[1] = _mm256_loadu_si256((const __m256i*) & b[16 * i]);//a0,a1,a2,a3
+		v[2] = _mm256_loadu_si256((const __m256i*) & b[8 * NTT_DIM + 16 * i]);
 		v[1] = _mm256_add_epi16(v[1], v[2]);
 
 		_mm256_storeu_si256((__m256i*) & t1[16 * i], v[0]);
@@ -1399,9 +1430,9 @@ void poly_mont_mul(poly* r, const poly* a, const poly* b)
 	{
 
 		for (j = 0; j < 4; j++)
-			t[j] = _mm256_loadu_si256((__m256i*) & a->coeffs[j * NTT_DIM + 16 * i]);//a0,a1,a2,a3
+			t[j] = _mm256_loadu_si256((const __m256i*) & a->coeffs[j * NTT_DIM + 16 * i]);//a0,a1,a2,a3
 		for (j = 0; j < 4; j++)
-			t[4 + j] = _mm256_loadu_si256((__m256i*) & b->coeffs[j * NTT_DIM + 16 * i]);//b0,b1,b2,b3
+			t[4 + j] = _mm256_loadu_si256((const __m256i*) & b->coeffs[j * NTT_DIM + 16 * i]);//b0,b1,b2,b3
 
 
 		dh = _mm256_mulhi_epi16(t[0], t[4]);
@@ -1509,7 +1540,7 @@ void poly_mont_mul(poly* r, const poly* a, const poly* b)
 
 
 
-		vntty = _mm256_loadu_si256((__m256i*) & NTT_Y[16 * i]);
+		vntty = _mm256_loadu_si256((const __m256i*) & NTT_Y[16 * i]);
 
 		dh = _mm256_mulhi_epi16(t[11], vntty);
 		d = _mm256_mullo_epi16(t[11], vntty);
@@ -1575,12 +1606,12 @@ void poly_mont_mul(poly* r, const poly* a, const poly* b)
 
 	for (i = 0; i < NTT_DIM / 4; i++)
 	{
-		v[0] = _mm256_loadu_si256((__m256i*) & a->coeffs[16 * i]);
-		v[1] = _mm256_loadu_si256((__m256i*) & a->coeffs[4 * NTT_DIM + 16 * i]);
+		v[0] = _mm256_loadu_si256((const __m256i*) & a->coeffs[16 * i]);
+		v[1] = _mm256_loadu_si256((const __m256i*) & a->coeffs[4 * NTT_DIM + 16 * i]);
 		v[0] = _mm256_add_epi16(v[0], v[1]);
 
-		v[1] = _mm256_loadu_si256((__m256i*) & b->coeffs[16 * i]);
-		v[2] = _mm256_loadu_si256((__m256i*) & b->coeffs[4 * NTT_DIM + 16 * i]);
+		v[1] = _mm256_loadu_si256((const __m256i*) & b->coeffs[16 * i]);
+		v[2] = _mm256_loadu_si256((const __m256i*) & b->coeffs[4 * NTT_DIM + 16 * i]);
 		v[1] = _mm256_add_epi16(v[1], v[2]);
 
 		_mm256_storeu_si256((__m256i*) & t0[16 * i], v[0]);
@@ -1593,7 +1624,7 @@ void poly_mont_mul(poly* r, const poly* a, const poly* b)
 
 	for (j = 0; j < NTT_DIM / 16; j++)
 	{
-		vntty = _mm256_loadu_si256((__m256i*) & NTT_Y[16 * j]);
+		vntty = _mm256_loadu_si256((const __m256i*) & NTT_Y[16 * j]);
 		for (i = 0; i < 3; i++)
 		{
 			v[0] = _mm256_load_si256((__m256i*) & t0[i * NTT_DIM + 16 * j]);
@@ -1692,12 +1723,12 @@ void poly_mont_mul(poly* r, const poly* a, const poly* b)
 
 	for (i = 0; i < NTT_DIM / 2; i++)
 	{
-		v[0] = _mm256_loadu_si256((__m256i*) & a->coeffs[16 * i]);
-		v[1] = _mm256_loadu_si256((__m256i*) & a->coeffs[8 * NTT_DIM + 16 * i]);
+		v[0] = _mm256_loadu_si256((const __m256i*) & a->coeffs[16 * i]);
+		v[1] = _mm256_loadu_si256((const __m256i*) & a->coeffs[8 * NTT_DIM + 16 * i]);
 		v[0] = _mm256_add_epi16(v[0], v[1]);
 
-		v[1] = _mm256_loadu_si256((__m256i*) & b->coeffs[16 * i]);
-		v[2] = _mm256_loadu_si256((__m256i*) & b->coeffs[8 * NTT_DIM + 16 * i]);
+		v[1] = _mm256_loadu_si256((const __m256i*) & b->coeffs[16 * i]);
+		v[2] = _mm256_loadu_si256((const __m256i*) & b->coeffs[8 * NTT_DIM + 16 * i]);
 		v[1] = _mm256_add_epi16(v[1], v[2]);
 
 		_mm256_storeu_si256((__m256i*) & t0[16 * i], v[0]);
@@ -1710,7 +1741,7 @@ void poly_mont_mul(poly* r, const poly* a, const poly* b)
 
 	for (j = 0; j < NTT_DIM / 16; j++)
 	{
-		vntty = _mm256_loadu_si256((__m256i*) & NTT_Y[16 * j]);
+		vntty = _mm256_loadu_si256((const __m256i*) & NTT_Y[16 * j]);
 		for (i = 0; i < 7; i++)
 		{
 			v[0] = _mm256_loadu_si256((__m256i*) & t0[i * NTT_DIM + 16 * j]);

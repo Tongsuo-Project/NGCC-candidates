@@ -500,7 +500,7 @@ static int reject_uniform_ref(int32_t *a, int32_t *cur, int32_t n, const uint8_t
 
 #define REJ_UNIFORM_BYTES 1440 // fail with prob. less than 2^-14
 
-#ifdef USE_NICCS_API
+#ifdef USE_ICCS
 
 void poly_uniform_seed(poly *a, const uint8_t *seed, int32_t seedbytes)
 {
@@ -560,7 +560,7 @@ void poly_uniform_seed(poly *a, const uint8_t *seed, int32_t seedbytes)
 
 #endif
 
-#if defined(KDF_AVX) && !defined(USE_NICCS_API)
+#if defined(USE_SHA3) && !defined(USE_ICCS)
 
 static int32_t reject_uniform(int32_t * a, int32_t *cur, int32_t n, uint8_t *buf, int32_t buflen)
 {
@@ -728,7 +728,7 @@ static void uniform_x4(keccakx4_state *state, poly *r0, poly *r1, poly *r2, poly
 
 #endif
 
-#if defined(KDF_AVX) && !defined(USE_NICCS_API)
+#if defined(USE_SHA3) && !defined(USE_ICCS)
 
 
 #if PARAM_K == 2 && PARAM_L == 2
@@ -843,7 +843,7 @@ void unpack_c(poly *c, const uint8_t seed[SEEDBYTES])
 
 	unsigned char extmask[8] = { 0x1, 0x3, 0x7, 0xf, 0x1f, 0x3f, 0x7f, 0xff };
 
-#ifdef USE_NICCS_API 
+#ifdef USE_ICCS 
   kdf_init(&state, seed, 32);
   kdf_squeezeblocks(outbuf, nblocks, &state);
 #else
@@ -864,7 +864,7 @@ void unpack_c(poly *c, const uint8_t seed[SEEDBYTES])
 	for (i = PARAM_N - PARAM_C; i < PARAM_N; ++i) {
 		do {
 			if (pos >= buflen - 2) {
-        #ifdef USE_NICCS_API 
+        #ifdef USE_ICCS 
         kdf_squeezeblocks(outbuf, 1, &state);
         #else 
 				KDF_SQUEEZEBLOCK(outbuf, 1, &state);
@@ -913,7 +913,7 @@ void unpack_c(poly* c, const uint8_t seed[64])
 
 	unsigned char extmask[8] = { 0x1, 0x3, 0x7, 0xf, 0x1f, 0x3f, 0x7f, 0xff };
 
-  #ifdef USE_NICCS_API 
+  #ifdef USE_ICCS 
   kdf_init(&state, seed, 64);
   kdf_squeezeblocks(outbuf, nblocks, &state);
 #else
@@ -933,7 +933,7 @@ void unpack_c(poly* c, const uint8_t seed[64])
 	{
 		do {
 			if (pos >= buflen - 2) {
-        #ifdef USE_NICCS_API 
+        #ifdef USE_ICCS 
         kdf_squeezeblocks(outbuf, 1, &state);
         #else 
 				KDF_SQUEEZEBLOCK(outbuf, 1, &state);

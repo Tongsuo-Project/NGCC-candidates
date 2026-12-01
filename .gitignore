@@ -521,6 +521,23 @@ id_ed25519
 !/ngcc_provider/ngcc/metadata/kem-41-revision.zip
 !/ngcc_provider/ngcc/metadata/sign-05-revision.zip
 !/ngcc_provider/ngcc/metadata/sign-08-revision.zip
+!/ngcc_provider/ngcc/metadata/sign-02-revision.zip
+!/ngcc_provider/ngcc/metadata/Aigis-Enc+_ref_v1.0.2.tar.gz
+!/ngcc_provider/ngcc/metadata/Aigis-Enc+_avx2_v1.0.2.tar.gz
+!/ngcc_provider/ngcc/metadata/Aigis-Enc+_aarch64_v1.0.2.tar.gz
+!/ngcc_provider/ngcc/metadata/Aigis-Enc+_neon_v1.0.2.tar.gz
+!/ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz
+!/ngcc_provider/ngcc/metadata/Aigis-sig+_avx2_v1.0.2.tar.gz
+!/ngcc_provider/ngcc/metadata/Aigis-sig+_aarch64_v1.0.2.tar.gz
+!/ngcc_provider/ngcc/metadata/Aigis-sig+_neon_v1.0.2.tar.gz
+!/kem-01/Implementations/Additional_Implementation/neon/**
+!/kem-01/Implementations/Optimized_Implementation/avx2/**
+!/kem-01/Implementations/Additional_Implementation/aarch64/**
+!/sign-01/Implementations/Implementations/Additional_Implementation/neon/**
+!/sign-01/Implementations/Implementations/Optimized_Implementation/avx2/**
+!/sign-01/Implementations/Implementations/Additional_Implementation/aarch64/**
+!/sign-02/author/**
+!/sign-02/author/avx/BiT-512/**
 
 # Author optimized implementation imports
 !/kem-01/Implementations/Additional_Implementation/neon/Aigis-Enc+-I/KAT_KEM.c

@@ -12,16 +12,6 @@
 #include <stdint.h>
 #include <string.h>
 
-static uint32_t load32_le_local(const unsigned char *p)
-{
-    return load32_le(p);
-}
-static void store32_le_local(unsigned char *p, uint32_t x)
-{
-    store32_le(p, x);
-}
-
-#define BIT_IMPL_AVX 1
 #include "../../common/packing_public.h"
 
 static void pack_polyveck_public(unsigned char *out, const polyveck *v)
@@ -159,8 +149,3 @@ int unpack_pk(unsigned char *seed_A, polyveck *public_vector, const unsigned cha
 
     return unpack_polyveck_public(public_vector, pk);
 }
-
-#define TRACE_RANS(model_ok) ((void)0)
-
-/* Byte-aligned rANS with frequencies summing to 2^16. */
-#include "../../common/signature_codec_128.inc"

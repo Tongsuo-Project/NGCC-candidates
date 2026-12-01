@@ -1,26 +1,25 @@
 #include "hashkdf.h"
 #include "auxfunc.h"
 #include "drng.h"
+#include <stdlib.h>
 
 
 
-void kdf128(uint8_t *out, int outlen, uint8_t *in, int inlen)
+void kdf128(uint8_t *out, int outlen, uint8_t *in, unsigned long long inlen)
 {
-#ifdef USE_SM3
-	sm3kdf(out, outlen, in, inlen);
-#elif defined(USE_ICCS)
-	pseudoXOF(outlen * 8, in, inlen * 8, out);
+#ifdef USE_ICCS
+	if (pseudoXOF((unsigned long long)outlen * 8, in, inlen * 8, out) != 0)
+		abort();
 #elif defined(USE_SHA3)
 	shake128(out, outlen, in, inlen);
 #endif
 }
 
-void kdf256(uint8_t *out, int outlen, uint8_t *in, int inlen)
+void kdf256(uint8_t *out, int outlen, uint8_t *in, unsigned long long inlen)
 {
-#ifdef USE_SM3
-	sm3kdf(out, outlen, in, inlen);
-#elif defined(USE_ICCS)
-	pseudoXOF(outlen * 8, in, inlen * 8, out);
+#ifdef USE_ICCS
+	if (pseudoXOF((unsigned long long)outlen * 8, in, inlen * 8, out) != 0)
+		abort();
 #elif defined(USE_SHA3)
 	shake256(out, outlen, in, inlen);
 #else
@@ -30,12 +29,11 @@ void kdf256(uint8_t *out, int outlen, uint8_t *in, int inlen)
 #endif
 }
 
-void kdf512(uint8_t* out, int outlen, uint8_t* in, int inlen)
+void kdf512(uint8_t *out, int outlen, uint8_t *in, unsigned long long inlen)
 {
-#ifdef USE_SM3
-	sm3kdf(out, outlen, in, inlen);
-#elif defined(USE_ICCS)
-	pseudoXOF(outlen * 8, in, inlen * 8, out);
+#ifdef USE_ICCS
+	if (pseudoXOF((unsigned long long)outlen * 8, in, inlen * 8, out) != 0)
+		abort();
 #elif defined(USE_SHA3)
 	shake512(out, outlen, in, inlen);
 #else
@@ -45,10 +43,9 @@ void kdf512(uint8_t* out, int outlen, uint8_t* in, int inlen)
 
 void hash256(uint8_t *out, uint8_t *in, int inlen)
 {
-#ifdef USE_SM3
-	sm3kdf(out, 32, in, inlen);
-#elif defined(USE_ICCS)
-	sm3hash(256, in, inlen * 8, out);
+#ifdef USE_ICCS
+	if (sm3hash(256, in, inlen * 8, out) != 0)
+		abort();
 #else
 	sha3_256(out, in, inlen);
 #endif
@@ -56,10 +53,9 @@ void hash256(uint8_t *out, uint8_t *in, int inlen)
 
 void hash512(uint8_t *out, uint8_t *in, int inlen)
 {
-#ifdef USE_SM3
-	sm3kdf(out, 64, in, inlen);
-#elif defined(USE_ICCS)
-	pseudohash(512, in, inlen * 8, out);
+#ifdef USE_ICCS
+	if (pseudohash(512, in, inlen * 8, out) != 0)
+		abort();
 #else
 	sha3_512(out, in, inlen);
 #endif
@@ -67,10 +63,9 @@ void hash512(uint8_t *out, uint8_t *in, int inlen)
 
 void hash1024(uint8_t* out, uint8_t* in, int inlen)
 {
-#ifdef USE_SM3
-	sm3kdf(out, 128, in, inlen);
-#elif defined(USE_ICCS)
-	pseudohash(1024, in, inlen * 8, out);
+#ifdef USE_ICCS
+	if (pseudohash(1024, in, inlen * 8, out) != 0)
+		abort();
 #else
 	sha3_1024(out, in, inlen);
 #endif
@@ -79,63 +74,53 @@ void hash1024(uint8_t* out, uint8_t* in, int inlen)
 #ifdef USE_ICCS
 
 void kdf_init(kdfstate* state, const uint8_t* input, int inlen) {
-	init_random_number(state, input, inlen);
+	if (init_random_number(state, input, inlen) != 0)
+		abort();
 }
 
 void kdf_squeezeblocks(uint8_t* output, int nblocks, kdfstate* state)
 {
-	get_random_number(state, output, nblocks * 256);
+	if (get_random_number(state, output, nblocks * 256) != 0)
+		abort();
 }
 #endif
 
 void kdf128_absorb(kdfstate* state, const uint8_t* input, int inlen)
 {
-#ifdef USE_SM3
-	sm3kdf_absorb(state, input, inlen);
-#elif  defined(USE_SHA3)
+#ifdef USE_SHA3
 	shake128_absorb(*state, input, inlen);
 #endif
 }
 
 void kdf128_squeezeblocks(uint8_t* output, int nblocks, kdfstate* state)
 {
-#ifdef USE_SM3
-	sm3kdf_squeezeblocks(output, nblocks, state);
-#elif  defined(USE_SHA3)
+#ifdef USE_SHA3
 	shake128_squeezeblocks(output, nblocks, *state); 
 #endif
 }
 
 void kdf256_absorb(kdfstate * state, const uint8_t *input, int inlen)
 {
-#ifdef USE_SM3
-	sm3kdf_absorb(state, input, inlen);
-#elif  defined(USE_SHA3)
+#ifdef USE_SHA3
 	shake256_absorb(*state, input, inlen);
 #endif
 }
 void kdf256_squeezeblocks(uint8_t *output, int nblocks, kdfstate * state)
 {
-#ifdef USE_SM3
-	sm3kdf_squeezeblocks(output, nblocks, state);
-#elif  defined(USE_SHA3)
+#ifdef USE_SHA3
 	shake256_squeezeblocks(output, nblocks, *state);
 #endif
 }
 
 void kdf512_absorb(kdfstate* state, const uint8_t* input, int inlen)
 {
-#ifdef USE_SM3
-	sm3kdf_absorb(state, input, inlen);
-#elif  defined(USE_SHA3)
+#ifdef USE_SHA3
 	shake512_absorb(*state, input, inlen);
 #endif
 }
 void kdf512_squeezeblocks(uint8_t* output, int nblocks, kdfstate* state)
 {
-#ifdef USE_SM3
-	sm3kdf_squeezeblocks(output, nblocks, state);
-#elif  defined(USE_SHA3)
+#ifdef USE_SHA3
 	shake512_squeezeblocks(output, nblocks, *state);
 #endif
 }

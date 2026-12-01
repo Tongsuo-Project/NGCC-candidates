@@ -110,8 +110,9 @@ void cbd3(int16_t  r[PARAM_N], const uint8_t* buf)
 {
 	ALIGN(32) int16_t t[PARAM_N];
 	__m256i d0, d1;
-	cbd1(r, buf);
-	cbd2(t, buf + PARAM_N/4);
+	/* Match Reference CBD3: consume the CBD2 bytes before the CBD1 bytes. */
+	cbd2(r, buf);
+	cbd1(t, buf + PARAM_N/2);
 	for (int i = 0; i < PARAM_N/16; i++)
 	{
 		d0 = _mm256_loadu_si256(&r[16 * i]);

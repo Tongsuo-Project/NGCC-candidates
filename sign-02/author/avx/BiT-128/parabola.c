@@ -299,7 +299,7 @@ static uint64_t sample_gauss16(uint64_t r16)
 
 static int sample_gauss76(uint64_t *sample, fp96_76 *square, const uint8_t rand[GAUSS_RAND_BYTES])
 {
-    uint64_t rrej = load64_le(rand + 2) & 0xFFFFFFFFFFFFULL;
+    const uint64_t rrej = load64_le(rand + 2) & 0xFFFFFFFFFFFFULL;
     uint64_t x = sample_gauss16(load16_le(rand));
     uint64_t exp_in;
     fp96_76 y;
@@ -318,8 +318,7 @@ static int sample_gauss76(uint64_t *sample, fp96_76 *square, const uint8_t rand[
     exp_in = (exp_in << 20) | (square->limb48[0] >> 28);
     exp_in = (exp_in + 1ULL) >> 1;
 
-    rrej ^= rrej & 1ULL;
-    diff = (int64_t)rrej - (int64_t)approx_exp_scalar(exp_in);
+    diff = (int64_t)(rrej & ~1ULL) - (int64_t)approx_exp_scalar(exp_in);
     nonzero = ((*sample | (0ULL - *sample)) >> 63) | rrej;
     return BIT_CT_GAUSSIAN_ACCEPT((int)((((uint64_t)(diff >> 63)) & nonzero) & 1ULL));
 }
@@ -351,11 +350,8 @@ size_t bit_gauss_refill_scalar(uint64_t *samples, fp96_76 *sqsum, const uint8_t 
     return accepted;
 }
 
-#if !BIT_USE_SHAKE
-#include "../../common/gauss_scalar_sm3.inc"
-#endif
 
-#include "../../common/bernoulli.inc"
+#include "../../common/bernoulli_internal.h"
 
 __attribute__((aligned(64))) int bit_parabola_sample_fixed(bit_parabola_fixed *y,
                                                            const uint8_t *seed, uint16_t *nonce)
@@ -380,18 +376,7 @@ __attribute__((aligned(64))) int bit_parabola_sample_fixed(bit_parabola_fixed *y
 
         {
             uint16_t n = *nonce;
-#if BIT_USE_SHAKE
             bit_gauss_sample_x7_scheduled(samples, signs, &sqsum, seed, n);
-#else
-            for (int i = 0; i < BIT_PARABOLA_BLOCKS; i++)
-                if (sample_gauss_chunk_sm3(samples + i * BIT_N, signs + i * (BIT_N / 8), &sqsum,
-                                           seed, (uint16_t)(n + i),
-                                           i < BIT_PARABOLA_AUX_DIM) != 0) {
-                    bit_secure_zero(samples, sizeof(samples));
-                    bit_secure_zero(signs, sizeof(signs));
-                    return -1;
-                }
-#endif
             *nonce = (uint16_t)(n + BIT_PARABOLA_BLOCKS);
         }
 
@@ -418,10 +403,11 @@ __attribute__((aligned(64))) int bit_parabola_sample_fixed(bit_parabola_fixed *y
         /* The Q13 margin contains each target rounding cell inside the proposal.
          * Its integrated quadratic weight includes the D/12 correction,
          * subject to the fixed-point Gaussian approximation. */
-        if ((target_weight == 0) | (proposal_weight3 == 0)) {
-            continue;
-        }
-        int accept = sample_bernoulli_ratio(seed, nonce, 3 * target_weight, proposal_weight3);
+        uint64_t valid = (uint64_t)(target_weight != 0) &
+                         (uint64_t)(proposal_weight3 != 0);
+        uint64_t numerator = 3 * target_weight & (UINT64_C(0) - valid);
+        uint64_t denominator = proposal_weight3 | (uint64_t)(proposal_weight3 == 0);
+        int accept = sample_bernoulli_ratio(seed, nonce, numerator, denominator);
         if (accept < 0) {
             bit_secure_zero(samples, sizeof(samples));
             bit_secure_zero(signs, sizeof(signs));
@@ -463,16 +449,13 @@ int bit_parabola_reject_response(const poly *c0, const polyvecl *c_s, const poly
         accumulate_response_stats(&stats, mask->coeffs[1 + BIT_L + i], &c_e->vec[i],
                                   BIT_PARABOLA_SCALE);
 
-    {
-        uint64_t shift_bad = (uint64_t)(stats.v_norm2 > beta2);
-        uint64_t support_bad = (uint64_t)(stats.z_norm2 >= BIT_PARABOLA_L2_FIXED - beta2);
-        if ((shift_bad | support_bad) != 0)
-            return 1;
-    }
-
-    target_weight = BIT_PARABOLA_L2_FIXED - beta2 - stats.z_norm2;
+    uint64_t valid = (uint64_t)(stats.v_norm2 <= beta2) &
+                     (uint64_t)(stats.z_norm2 < BIT_PARABOLA_L2_FIXED - beta2);
+    target_weight = (BIT_PARABOLA_L2_FIXED - beta2 - stats.z_norm2) &
+                    (UINT64_C(0) - valid);
     target_twice = 2 * target_weight;
-    source_center = (int64_t)(BIT_PARABOLA_L2_FIXED - stats.z_norm2 - stats.v_norm2);
+    source_center = (int64_t)BIT_PARABOLA_L2_FIXED - (int64_t)stats.z_norm2 -
+                    (int64_t)stats.v_norm2;
     twice_dot = 2 * stats.dot;
 
     {
@@ -485,12 +468,9 @@ int bit_parabola_reject_response(const poly *c0, const polyvecl *c_s, const poly
                        ((uint64_t)w_plus & (UINT64_C(0) - positive_plus));
     }
 
-    /* With ||v||^2 <= beta^2, source_twice >= target_twice > 0. */
-    if (target_twice == source_twice) {
-        return 0;
-    }
+    source_twice |= (uint64_t)(source_twice == 0);
     accept = sample_bernoulli_ratio(seed, nonce, target_twice, source_twice);
     if (accept < 0)
         return -1;
-    return accept ? 0 : 1;
+    return 1 - accept;
 }

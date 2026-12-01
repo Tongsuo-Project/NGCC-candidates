@@ -18,7 +18,7 @@ int main(void)
 
   unsigned int i;
   int ret;
-  unsigned long long mlen = MLEN, smlen;
+  size_t mlen = MLEN, smlen;
   unsigned char m[64];
   unsigned char sm[SIG_BYTES];
   unsigned char pk[SIG_PUBLICKEYBYTES];
@@ -31,9 +31,6 @@ int main(void)
   printf("SIG Sizes: %d\n", SIG_BYTES);
   printf("Comm. Sizes: %d\n", SIG_PUBLICKEYBYTES + SIG_BYTES);
   printf("**********************************\n\n");
-
-  // int64_t zzzz= (int64_t)((1LL << (21 + 32)) + PARAM_Q/2)/PARAM_Q;
-  // printf("\nv: %lld\n\n", zzzz);
 
 
   msig_keygen(pk, sk);

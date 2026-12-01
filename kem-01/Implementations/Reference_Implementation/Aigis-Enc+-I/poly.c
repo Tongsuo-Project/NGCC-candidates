@@ -24,9 +24,10 @@ void poly_caddq(poly *r)
 }
 void poly_caddq2(poly *r)
 {
+	// Reduce [-2*PARAM_Q, 2*PARAM_Q) to [0, PARAM_Q).
 	int i;
 	for (i = 0; i < PARAM_N; i++)
-		r->coeffs[i] = caddq2(r->coeffs[i]);
+		r->coeffs[i] = caddq(caddq2(r->coeffs[i]) - PARAM_Q);
 }
 void poly_reduce(poly *r)
 {
@@ -63,13 +64,14 @@ void poly_ee_getnoise(poly *r, const uint8_t *seed, uint8_t nonce)
 void poly_compress(uint8_t *r, const poly *a)
 {
 // assuming the coefficients belong in [0,PARAM_Q)
+// Match AVX2: multiply by 20159 and shift by 26 - BITS_C2.
 #if BITS_C2 == 3
 	unsigned int i, j, k = 0;
 	uint32_t t[8];
 	for (i = 0; i < PARAM_N; i += 8)
 	{
 		for (j = 0; j < 8; j++)
-			t[j] = ((((uint32_t)a->coeffs[i + j] << 3) + PARAM_Q / 2) / PARAM_Q) & 7;
+			t[j] = ((((uint32_t)a->coeffs[i + j] + 208) * 20159) >> 23) & 7;
 
 		r[k] = t[0] | (t[1] << 3) | (t[2] << 6);
 		r[k + 1] = (t[2] >> 2) | (t[3] << 1) | (t[4] << 4) | (t[5] << 7);
@@ -81,8 +83,8 @@ void poly_compress(uint8_t *r, const poly *a)
 	uint32_t t[2];
 	for (i = 0; i < PARAM_N / 2; i++)
 	{
-		t[0] = ((((uint32_t)a->coeffs[2 * i] << 4) + PARAM_Q / 2) / PARAM_Q) & 0xf;
-		t[1] = ((((uint32_t)a->coeffs[2 * i + 1] << 4) + PARAM_Q / 2) / PARAM_Q) & 0xf;
+		t[0] = ((((uint32_t)a->coeffs[2 * i] + 104) * 20159) >> 22) & 0xf;
+		t[1] = ((((uint32_t)a->coeffs[2 * i + 1] + 104) * 20159) >> 22) & 0xf;
 		r[i] = t[0] | (t[1] << 4);
 	}
 #elif BITS_C2 == 5
@@ -91,7 +93,7 @@ void poly_compress(uint8_t *r, const poly *a)
 	for (i = 0; i < PARAM_N; i += 8)
 	{
 		for (j = 0; j < 8; j++)
-			t[j] = ((((uint32_t)a->coeffs[i + j] << 5) + PARAM_Q / 2) / PARAM_Q) & 0x1f;
+			t[j] = ((((uint32_t)a->coeffs[i + j] + 52) * 20159) >> 21) & 0x1f;
 
 		r[k] = t[0] | (t[1] << 5);
 		r[k + 1] = (t[1] >> 3) | (t[2] << 2) | (t[3] << 7);
@@ -177,7 +179,9 @@ static uint16_t flipabs(int16_t x)
 	int16_t r, m;
 	r = caddq(x);
 
-	r = r - PARAM_Q / 2;
+	r = r - (PARAM_Q + 1) / 2;
+	// Use the centered representative before taking the absolute value.
+	r += ((r + (PARAM_Q - 1) / 2) >> 15) & PARAM_Q;
 	m = r >> 15;
 	return (r + m) ^ m;
 }
@@ -260,7 +264,7 @@ void poly_tomsg(uint8_t msg[SEED_BYTES], const poly *x)
 				t += flipabs(x->coeffs[128 * i + 8 * j + k + 32]);
 				t += flipabs(x->coeffs[128 * i + 8 * j + k + 64]);
 				t += flipabs(x->coeffs[128 * i + 8 * j + k + 96]);
-				t = (t - PARAM_Q);
+				t = (t - (PARAM_Q - 1));
 
 				t >>= 15;
 				msg[4 * i + j] |= t << k;

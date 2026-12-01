@@ -7,6 +7,8 @@
 #include "genmatrix.h"
 #include "api.h"
 
+#define DECOMPRESS_LAST_BLOCK (PARAM_N / 16 - 1)
+
 extern const uint16_t chac[];
 
 static void storeu128_partial(uint8_t *r, __m128i v, size_t n)
@@ -27,8 +29,8 @@ void poly_decompress10(poly *r, const uint8_t *a) {
 	                                     2, 0, 2, 1, 0, 0);
 	const __m256i shift = _mm256_set_epi32(7, 3, 7, 3, 7, 3, 7, 3);
 
-	for (i = 0; i < PARAM_N / 16; i++) {
-		d0 = _mm256_loadu_si256((__m256i *) &a[20 * i]);
+	for (i = 0; i < DECOMPRESS_LAST_BLOCK; i++) {
+		d0 = _mm256_loadu_si256((const __m256i *) &a[20 * i]);
 		d1 = _mm256_permutevar8x32_epi32(d0, permu);
 		d1 = _mm256_shuffle_epi8(d1, idx8);
 
@@ -40,6 +42,21 @@ void poly_decompress10(poly *r, const uint8_t *a) {
 		d0 = _mm256_mulhrs_epi16(d1, q16x);
 		_mm256_storeu_si256((__m256i *) &r->coeffs[16 * i], d0);
 	}
+
+	/* Read exactly 20 bytes from the final block. */
+	const __m128i lo = _mm_loadu_si128((const __m128i *)&a[20 * DECOMPRESS_LAST_BLOCK]);
+	const __m128i hi = _mm_loadu_si32(&a[20 * DECOMPRESS_LAST_BLOCK + 16]);
+	d0 = _mm256_inserti128_si256(_mm256_castsi128_si256(lo), hi, 1);
+	d1 = _mm256_permutevar8x32_epi32(d0, permu);
+	d1 = _mm256_shuffle_epi8(d1, idx8);
+
+	d1 = _mm256_srlv_epi32(d1, shift);
+	d0 = _mm256_slli_epi32(d1, 6);
+	d1 = _mm256_blend_epi16(d0, d1, 0x55);
+	d1 = _mm256_and_si256(d1, mask16);
+
+	d0 = _mm256_mulhrs_epi16(d1, q16x);
+	_mm256_storeu_si256((__m256i *)&r->coeffs[16 * DECOMPRESS_LAST_BLOCK], d0);
 }
 
 void polyvec_decompress10(polyvec *r, const uint8_t *a)
@@ -60,7 +77,7 @@ void polyvec_decompress10(polyvec *r, const uint8_t *a)
 	{
 		for (i = 0; i < PARAM_N / 16; i++)
 		{
-			d0 = _mm256_loadu_si256((__m256i *)&a[20 * i]);
+			d0 = _mm256_loadu_si256((const __m256i *)&a[20 * i]);
 			d1 = _mm256_permutevar8x32_epi32(d0, permu);
 			d1 = _mm256_shuffle_epi8(d1, idx8);
 
@@ -90,7 +107,7 @@ void poly_compress10(uint8_t *r, const poly *a) {
 	10, 9, 8, 4, 3, 2, 1, 0);
 	for (int i = 0; i < PARAM_N /16; i++)
 	{
-		f2 = _mm256_load_si256(a->coeffs+i*16);
+		f2 = _mm256_load_si256((const __m256i *)(a->coeffs+i*16));
 		f0 = _mm256_cvtepi16_epi32(_mm256_castsi256_si128(f2));
 		f1 = _mm256_cvtepi16_epi32(_mm256_extracti128_si256(f2,1));
 

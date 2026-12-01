@@ -50,8 +50,8 @@ void cbd3(int16_t  r[PARAM_N], const uint8_t* buf)
 {
 	int16_t t[PARAM_N];
 	int i;
-	cbd1(r, buf);
-	cbd2(t, buf + PARAM_N/4);
+	cbd2(r, buf);
+	cbd1(t, buf + PARAM_N/2);
 	for (i = 0; i < PARAM_N; i++)
 		r[i] = r[i] + t[i];
 }
@@ -65,7 +65,7 @@ void cbd4(int16_t  r[PARAM_N], const uint8_t *buf)
 	int16_t a,b;
 	for (i = 0; i < PARAM_N / 8; i++)
 	{
-		d = *(uint64_t*)&buf[8*i];
+		d = *(const uint64_t*)&buf[8*i];
 		t = d & mask55;
 		d = (d >> 1) & mask55;
 		t = t + d;

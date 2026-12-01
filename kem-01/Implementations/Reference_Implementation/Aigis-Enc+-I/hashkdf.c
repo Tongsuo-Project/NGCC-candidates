@@ -1,26 +1,30 @@
+#include <stdlib.h>
+
 #include "hashkdf.h"
 #include "sm3kdf.h"
 #include "kat_test/auxfunc.h"
 
 
 
-void kdf128(uint8_t *out, int outlen, uint8_t *in, int inlen)
+void kdf128(uint8_t *out, int outlen, const uint8_t *in, int inlen)
 {
 #ifdef USE_SM3
 	sm3kdf(out, outlen, in, inlen);
 #elif defined(USE_NICCS_API)
-	pseudoXOF(outlen * 8, in, inlen * 8, out);
+	if (pseudoXOF(outlen * 8, in, inlen * 8, out) != 0)
+		abort();
 #elif defined(USE_SHA3)
 	shake128(out, outlen, in, inlen);
 #endif
 }
 
-void kdf256(uint8_t *out, int outlen, uint8_t *in, int inlen)
+void kdf256(uint8_t *out, int outlen, const uint8_t *in, int inlen)
 {
 #ifdef USE_SM3
 	sm3kdf(out, outlen, in, inlen);
 #elif defined(USE_NICCS_API)
-	pseudoXOF(outlen * 8, in, inlen * 8, out);
+	if (pseudoXOF(outlen * 8, in, inlen * 8, out) != 0)
+		abort();
 #elif defined(USE_SHA3)
 	shake256(out, outlen, in, inlen);
 #else
@@ -30,12 +34,13 @@ void kdf256(uint8_t *out, int outlen, uint8_t *in, int inlen)
 #endif
 }
 
-void kdf512(uint8_t* out, int outlen, uint8_t* in, int inlen)
+void kdf512(uint8_t* out, int outlen, const uint8_t* in, int inlen)
 {
 #ifdef USE_SM3
 	sm3kdf(out, outlen, in, inlen);
 #elif defined(USE_NICCS_API)
-	pseudoXOF(outlen * 8, in, inlen * 8, out);
+	if (pseudoXOF(outlen * 8, in, inlen * 8, out) != 0)
+		abort();
 #elif defined(USE_SHA3)
 	shake512(out, outlen, in, inlen);
 #else
@@ -48,7 +53,8 @@ void hash128(uint8_t* out, uint8_t* in, int inlen)
 #ifdef USE_SM3
 	sm3kdf(out, 16, in, inlen);
 #elif defined(USE_NICCS_API)
-	pseudoXOF(128, in, inlen * 8, out);
+	if (pseudoXOF(128, in, inlen * 8, out) != 0)
+		abort();
 #else
 	sha3_128(out, in, inlen);
 #endif
@@ -59,7 +65,8 @@ void hash256(uint8_t *out, uint8_t *in, int inlen)
 #ifdef USE_SM3
 	sm3kdf(out, 32, in, inlen);
 #elif defined(USE_NICCS_API)
-	sm3hash(256, in, inlen * 8, out);
+	if (sm3hash(256, in, inlen * 8, out) != 0)
+		abort();
 #else
 	sha3_256(out, in, inlen);
 #endif
@@ -70,7 +77,8 @@ void hash512(uint8_t *out, uint8_t *in, int inlen)
 #ifdef USE_SM3
 	sm3kdf(out, 64, in, inlen);
 #elif defined(USE_NICCS_API)
-	pseudohash(512, in, inlen * 8, out);
+	if (pseudohash(512, in, inlen * 8, out) != 0)
+		abort();
 #else
 	sha3_512(out, in, inlen);
 #endif
@@ -81,7 +89,8 @@ void hash1024(uint8_t* out, uint8_t* in, int inlen)
 #ifdef USE_SM3
 	sm3kdf(out, 128, in, inlen);
 #elif defined(USE_NICCS_API)
-	pseudohash(1024, in, inlen * 8, out);
+	if (pseudohash(1024, in, inlen * 8, out) != 0)
+		abort();
 #else
 	sha3_1024(out, in, inlen);
 #endif
@@ -89,12 +98,14 @@ void hash1024(uint8_t* out, uint8_t* in, int inlen)
 
 #ifdef USE_NICCS_API
 void kdf_init(kdfstate* state, const uint8_t* input, int inlen) {
-	init_random_number(state, input, inlen);
+	if (init_random_number(state, input, inlen) != 0)
+		abort();
 }
 
 void kdf_squeezeblocks(uint8_t* output, int nblocks, kdfstate* state)
 {
-	get_random_number(state, output, nblocks * 256);
+	if (get_random_number(state, output, nblocks * 256) != 0)
+		abort();
 }
 #endif
 

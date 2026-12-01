@@ -36,14 +36,6 @@ static int test_api_input_validation(void)
                    &byte, 1) != -1) return 13;
     if (sig_verify(&byte, BIT_PUBLICKEYBYTES, &byte, 0,
                    &byte, 1) != -1) return 14;
-#if !BIT_USE_SHAKE
-    {
-        unsigned char digest[BIT_MESSAGEBYTES];
-
-        if (bit_h256_2(digest, &byte, SIZE_MAX, &byte, 1) != -1)
-            return 15;
-    }
-#endif
     return 0;
 }
 

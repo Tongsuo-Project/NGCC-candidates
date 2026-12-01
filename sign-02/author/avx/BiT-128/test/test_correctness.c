@@ -34,7 +34,6 @@ Engineering, CAS School of Cyber Security, University of Chinese Academy of Scie
 
 #define MATRIX_TEST_BUFSIZE (3 * BIT_XOF128_RATE)
 
-#if BIT_USE_SHAKE
 #define XOF_TEST_BYTES (3 * SHAKE128_RATE + 37)
 static int test_xof128_stream_wrapper(void)
 {
@@ -67,7 +66,6 @@ static int test_xof128_stream_wrapper(void)
     bit_xof128_zeroize(&st);
     return memcmp(actual, expected, sizeof(expected));
 }
-#endif
 
 static void matrix_poly_scalar(poly_ntt *a, const uint8_t *seed, size_t row, size_t col)
 {
@@ -709,14 +707,12 @@ int main(void)
     }
     failures += test_pspm_windows();
 
-#if BIT_USE_SHAKE
     if (test_xof128_stream_wrapper() != 0) {
         printf("FAIL: xof128 stream wrapper\n");
         failures++;
     } else {
         printf("PASS: xof128 stream wrapper\n");
     }
-#endif
 
     if (test_matrix_x4_matches_scalar() != 0) {
         printf("FAIL: matrix SHAKE128x4/scalar equivalence\n");

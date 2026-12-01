@@ -53,8 +53,10 @@ void poly_subw(poly *c, const poly *a, const poly *w) {
 void poly_shiftl(poly *a, unsigned int k) {
   int i;
 
-  for(i = 0; i < PARAM_N; ++i)
-    a->coeffs[i] <<= k;
+  for(i = 0; i < PARAM_N; ++i) {
+	  uint32_t *u = (uint32_t *) &a->coeffs[i];
+	  *u <<= k;
+  }
 }
 
 void poly_ntt(poly *a) {
@@ -313,11 +315,6 @@ static int32_t reject_uniform(int32_t * a, int32_t *cur, int32_t n, uint8_t *buf
 
         t[3] = (buf[pos + 8] >> 2) | ((uint32_t)buf[pos + 9] << 6) | ((uint32_t)buf[pos + 10] << 14);
         t[3] &= 0x3FFFFF;
-
-		t[0] = buf[pos++];
-		t[0] |= (uint32_t)buf[pos++] << 8;
-		t[0] |= (uint32_t)buf[pos] << 16;
-		t[0] &= 0x3FFFFF;
 
         pos += 11;
 

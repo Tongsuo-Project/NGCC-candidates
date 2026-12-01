@@ -7,15 +7,17 @@
 #include "randombytes.h"
 #include "hashkdf.h"
 
+#include "kat_test/auxfunc.h"
+
 
 int mkem_keygen(uint8_t *pk, uint8_t *sk)
 {
   size_t i;
+  randombytes(sk + SK_BYTES - SEED_BYTES, SEED_BYTES);/* Value z for implicit reject */
   owcpa_keypair(pk, sk);
   for(i=0;i<PK_BYTES;i++)
     sk[POLYVEC_BYTES + i] = pk[i];
   Hash(sk+SK_BYTES-2*SEED_BYTES,pk,PK_BYTES); 
-  randombytes(sk + SK_BYTES - SEED_BYTES, SEED_BYTES);/* Value z for implicit reject */
   
   return 0;
 }
@@ -75,7 +77,15 @@ int mkem_dec(uint8_t *sk, uint8_t *ct, uint8_t *ss)
 
 	memcpy(buf2, sk + SK_BYTES-SEED_BYTES, SEED_BYTES );
 	memcpy(buf2 + SEED_BYTES, ct, CT_BYTES);
+#ifdef USE_NICCS_API
+	int ret = pseudoXOF(8ULL * SEED_BYTES, buf2, 8ULL * (SEED_BYTES + CT_BYTES), buf2);
+	if (ret != 0) {
+		memset(ss, 0, SEED_BYTES);
+		return -1;
+	}
+#else
 	KDF(buf2, SEED_BYTES, buf2, SEED_BYTES + CT_BYTES);                                 /* overwrite coins in kr with H(c)  */
+#endif
 
 	cmov(ss, buf2, SEED_BYTES, fail);                  /* Overwrite pre-k with z on re-encryption failure */
 	fail = 0;

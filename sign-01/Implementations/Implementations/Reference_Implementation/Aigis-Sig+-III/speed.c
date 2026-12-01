@@ -29,7 +29,7 @@ static unsigned long long median(unsigned long long *values, size_t count)
     return lo + (hi - lo) / 2;
 }
 
-static long double average_ticks(const uint64_t *values,
+static long double average_ticks(const unsigned long long *values,
                                  size_t count)
 {
     long double sum = 0.0L;
@@ -44,7 +44,7 @@ static long double average_ticks(const uint64_t *values,
  * Convert the average elapsed TSC ticks in values[] to milliseconds.
  * cpucycles_per_second() returns TSC ticks per second.
  */
-static double mtime(const uint64_t *values, size_t count)
+static double mtime(const unsigned long long *values, size_t count)
 {
     const double tsc_hz = cpucycles_per_second();
 

@@ -1,11 +1,11 @@
 CC=/usr/bin/gcc
-LDFLAGS= -march=armv8-a+simd -O3 -fomit-frame-pointer -std=c99
+LDFLAGS= -g -Wall -Wextra -O3 -fomit-frame-pointer -march=armv8-a+simd -fPIC -Wno-incompatible-pointer-types -std=c99 
 
 
 SOURCES= cbd.c fips202.c fips202x4.c poly.c  cpucycles.c precomp.c ntt.c polyvec.c owcpa.c  kem.c verify.c keccak4x/KeccakP-1600-times4-SIMD256.o hashkdf.c genmatrix.c speed_print.c \
 auxfunc.c KEM_AlgorithmInstance.c drng.c pack.c
 
-HEADERS= cbd.h fips202.h fips202x4.h params.h poly.h ntt.h polyvec.h owcpa.h verify.h api.h cpucycles.h hashkdf.h genmatrix.h speed_print.h \
+HEADERS= avx2_neon.h pack.h cbd.h fips202.h fips202x4.h params.h poly.h ntt.h polyvec.h owcpa.h verify.h api.h cpucycles.h hashkdf.h genmatrix.h speed_print.h \
  keccak4x/align.h keccak4x/brg_endian.h keccak4x/KeccakP-1600-times4-SnP.h keccak4x/KeccakP-1600-unrolling.macros keccak4x/SIMD256-config.h KEM_AlgorithmInstance.h auxfunc.h drng.h randombytes.h 
 
 RANDOM = randombytes.c
@@ -20,7 +20,7 @@ all: $(SPEED_TARGETS) $(KAT_TARGETS)
 keccak4x/KeccakP-1600-times4-SIMD256.o: keccak4x/KeccakP-1600-times4-SIMD256.c \
 										keccak4x/align.h \
 										keccak4x/brg_endian.h \
-										keccak4x/KeccakP-1600-times4-SIMD256.c \
+										avx2_neon.h \
 										keccak4x/KeccakP-1600-times4-SnP.h \
 										keccak4x/KeccakP-1600-unrolling.macros \
 										keccak4x/SIMD256-config.h

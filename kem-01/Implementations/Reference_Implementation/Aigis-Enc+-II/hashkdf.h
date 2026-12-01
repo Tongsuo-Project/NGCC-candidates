@@ -39,9 +39,9 @@ void kdf_squeezeblocks(uint8_t* output, int nblocks, kdfstate* state);
 
 
 
-void kdf128(uint8_t *out, int outlen, uint8_t *in, int inlen);
-void kdf256(uint8_t *out, int outlen, uint8_t *in, int inlen);
-void kdf512(uint8_t* out, int outlen, uint8_t* in, int inlen);
+void kdf128(uint8_t *out, int outlen, const uint8_t *in, int inlen);
+void kdf256(uint8_t *out, int outlen, const uint8_t *in, int inlen);
+void kdf512(uint8_t* out, int outlen, const uint8_t* in, int inlen);
 void hash128(uint8_t* out, uint8_t* in, int inlen);
 void hash256(uint8_t *out, uint8_t *in, int inlen);
 void hash512(uint8_t *out, uint8_t *in, int inlen);
