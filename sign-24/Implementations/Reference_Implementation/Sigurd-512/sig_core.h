@@ -59,7 +59,7 @@ enum
     opennum = (SIG512_RS_RATE_FACTOR == 4) ? 512 : ((SIG512_RS_RATE_FACTOR == 8) ? 342 : 256),
     SIGMA_REPETITIONS = 32,
     TAIL_POLY_LEN = 5,
-    EXTRA_RANDOM_TAIL = opennum,
+    EXTRA_RANDOM_TAIL = opennum + 1,
     TAIL_LEN = SIGMA_REPETITIONS + TAIL_POLY_LEN + EXTRA_RANDOM_TAIL,
     N_PRIME_LEN = (M / 6) + TAIL_LEN,
     N = SIG512_RS_RATE_FACTOR * N_PRIME_LEN,
@@ -85,12 +85,16 @@ enum
     SK_LEN_BYTES = 2 * SEED_BYTES,
     FS_COMMITMENT_INPUT_BYTES = HASH_DIGEST_LENGTH + PK_LEN_BYTES,
     HASH_CTX_CAPACITY = 131072,
+    MASK_GRIND_BITS = 3,
+    MASK_GRIND_TOP_BYTE_MASK = 0xE0,
+    MASK_NONCE_BYTES = 4,
     MAX_SIGNATURE_BYTES =
         (2 * RAW_POLY_BYTES) +
         (total_groups * HASH_DIGEST_LENGTH) +
         (SIGMA_REPETITIONS * RAW_POLY_BYTES) +
         (SIGMA_REPETITIONS * RAW_POLY_BYTES) +
         (6 * RAW_POLY_BYTES) +
+        MASK_NONCE_BYTES +
         (N_PRIME_LEN * RAW_POLY_BYTES) +
         4 +
         (MERKLE_MAX_PROOF_HASHES * HASH_DIGEST_LENGTH) +
@@ -129,6 +133,7 @@ typedef struct
     RawGF2EX *p_poly_interactive_ptr;
     RawGF2EX *rv_out_interactive_ptr;
     RawGF2EX *G_coeffs_raw_ptr;
+    uint32_t mask_nonce;
     RawGF2EX *w_hat_prime_raw_ptr;
     unsigned char (*commitment_open_hashes_ptr)[HASH_DIGEST_LENGTH];
     size_t commitment_open_hash_count;
@@ -166,6 +171,7 @@ typedef struct
     unsigned char fs_value_polyres[HASH_DIGEST_LENGTH];
     unsigned char fs_value_mask[HASH_DIGEST_LENGTH];
     unsigned char fs_value_open[HASH_DIGEST_LENGTH];
+    uint32_t mask_nonce;
     uint16_t rand_challenges_flat[SIGMA_REPETITIONS * ROWS];
     uint16_t gamma_vec[SIGMA_REPETITIONS];
     unsigned char commitment_open_hashes[MERKLE_MAX_PROOF_HASHES][HASH_DIGEST_LENGTH];
@@ -282,6 +288,7 @@ int Verifier(
     const RawGF2EX p_poly_interactive[SIGMA_REPETITIONS],
     const RawGF2EX rv_out_interactive[SIGMA_REPETITIONS],
     const RawGF2EX G_coeffs_raw[6],
+    uint32_t mask_nonce,
     const RawGF2EX w_hat_prime_raw[N_PRIME_LEN],
     const unsigned char commitment_open_hashes[MERKLE_MAX_PROOF_HASHES][HASH_DIGEST_LENGTH],
     size_t commitment_open_hash_count,
@@ -306,10 +313,13 @@ int sig_deserialize_signature(
     RawGF2EX p_poly_interactive[SIGMA_REPETITIONS],
     RawGF2EX rv_out_interactive[SIGMA_REPETITIONS],
     RawGF2EX G_coeffs_raw[6],
+    uint32_t *mask_nonce,
     RawGF2EX w_hat_prime_raw[N_PRIME_LEN],
     unsigned char commitment_open_hashes[MERKLE_MAX_PROOF_HASHES][HASH_DIGEST_LENGTH],
     size_t *commitment_open_hash_count,
     RawGF2EX e_hat_encoded_commitment_open_output[opennum]);
+
+int sig_drng_bytes(unsigned char *out, size_t len);
 
 /* Initialize arithmetic tables and fail fast if retained backends disagree. */
 int sig_run_self_test(void);

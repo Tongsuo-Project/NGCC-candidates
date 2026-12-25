@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """gen_rans_tables.py -- emit the THREE rANS frequency tables per SHUTTLE set
-into the @@AUTOGEN:rans_tables@@ region of ref/rans.h.
+into @@AUTOGEN:rans_tables@@ of ref/rans.h and the compile-time static const
+packed decoder tables into @@AUTOGEN:rans_dsym@@ of ref/rans.c.
 
 Three tables per set (prob_bits=10, each FREQ sums to 1024):
   * RANS_Q0   : retained quotient Q0 = floor(z0 / 2^b0), z0 = round(y/alpha_1)
@@ -141,6 +142,28 @@ def emit_table(name, syms, freqs):
              name, PROB_SCALE, _fmt_rows(slot)))
 
 
+def emit_dsym(var_name, syms, freqs):
+    """Render compile-time static const rans_dsym[1024] for ref/rans.c."""
+    lo = syms[0]
+    cdf = [0]
+    for f in freqs:
+        cdf.append(cdf[-1] + f)
+    assert cdf[-1] == PROB_SCALE
+    entries = []
+    s = 0
+    for v in range(PROB_SCALE):
+        while not (cdf[s] <= v < cdf[s + 1]):
+            s += 1
+        fb = (freqs[s] << 16) | (v - cdf[s])
+        sym = lo + s
+        entries.append("{0x%08xu, %d}" % (fb, sym))
+    rows = []
+    for i in range(0, len(entries), 4):
+        rows.append("    " + ", ".join(entries[i:i + 4]) + ",")
+    return ("static const rans_dsym %s[%d] = {\n%s\n};\n" %
+            (var_name, PROB_SCALE, "\n".join(rows)))
+
+
 BODY_HEAD = (
     "/* THREE rANS frequency tables per set (prob_bits=10, FREQ sum=1024; "
     "see tools/gen_rans_tables.py):\n"
@@ -172,6 +195,7 @@ def main():
                "encoder x range.")
     log.append("")
     blocks = []
+    dsym_blocks = []
     summary = []
     for sec, P in rans_model.SETS.items():
         b0 = rans_model.PINNED_SPLIT[sec]["b0"]
@@ -214,15 +238,28 @@ def main():
                  + emit_table("RANS_HINT", hsyms, hfreq)
                  + "#endif\n")
         blocks.append(block)
+        dhead = "#if" if not dsym_blocks else "#elif"
+        dsym_blocks.append(
+            "%s SHUTTLE_MODE == %s\n" % (dhead, sec)
+            + emit_dsym("rans_q0_dsym", q0syms, q0freq)
+            + emit_dsym("rans_qs_dsym", qssyms, qsfreq)
+            + emit_dsym("rans_hint_dsym", hsyms, hfreq))
+    dsym_body = (
+        "/* Precomputed per-val decode tables (tools/gen_rans_tables.py).\n"
+        " * Static const in .rodata: thread-safe with zero runtime init. */\n"
+        + "".join(dsym_blocks) + "#endif\n")
     body = (BODY_HEAD % ("\n".join(summary) + "\n") + "\n" + "\n".join(blocks))
     here = os.path.dirname(os.path.abspath(__file__))
     path = os.path.normpath(os.path.join(here, "..", "ref", "rans.h"))
+    rans_c_path = os.path.normpath(os.path.join(here, "..", "ref", "rans.c"))
     autogen.patch_region(path, "rans_tables", body)
+    autogen.patch_region(rans_c_path, "rans_dsym", dsym_body)
     logdir = os.path.join(here, "log")
     os.makedirs(logdir, exist_ok=True)
     with open(os.path.join(logdir, "rans_tables.txt"), "w") as f:
         f.write("\n".join(log) + "\n")
     print("\nPatched @@AUTOGEN:rans_tables@@ in %s" % path)
+    print("Patched @@AUTOGEN:rans_dsym@@ in %s" % rans_c_path)
     print("  reciprocal tables (RCP/RSH/BIAS) self-check: PASS (x/freq exact)")
     print("  audit log: tools/log/rans_tables.txt")
     return 0

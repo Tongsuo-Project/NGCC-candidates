@@ -8,8 +8,8 @@
  * N-way perf: they reuse one ctx across refills and apply the bytes->bits
  * *8 shim in the NGCC squeeze.
  *
- *   NGCC_MODE: lanes = XOF_LANES_AVX2 = 8 (SM3 DRBG).  Body =
- *       init_random_number_avx2 / get_random_number_avx2(.., out_len*8).
+ *   NGCC_MODE: lanes = XOF_LANES_AVX2 = 8 (SM3 Hash_DRBG XOF).  Body =
+ *       sm3xof_avx2_init / sm3xof_avx2_squeeze.
  *       xof128_avx2_* alias xof256_avx2_* (the 128/256 collapse).
  *
  *   SHA3_MODE: lanes = XOF_LANES_AVX2 = 4 (Keccak).  Body =
@@ -46,33 +46,33 @@
  * RATE is a COMPILE-TIME CONSTANT (SHAKE128_RATE / SHAKE256_RATE), passed
  * as a template parameter through the SHAKEX4_SQUEEZE_BODY macro so the
  * `out_len / RATE` becomes a constant-divisor multiply-shift rather than a
- * hardware `div`.  out_len is the (public) squeeze length, never secret, so
- * the divide would be safe regardless -- but keeping it a constant divisor
- * keeps the constant-time scanner (tools/ct_scan.py) clean now that this TU
- * sits on the secret-seeded ExpandS/SampleY path. */
-#    define SHAKEX4_SQUEEZE_BODY(out, out_len, st, RATE, SQBLK)        \
-        do {                                                          \
+ * hardware `div`.  out_len is the (public) squeeze length, never secret,
+ * so the divide would be safe regardless -- but keeping it a constant
+ * divisor keeps the constant-time scanner (tools/ct_scan.py) clean now
+ * that this TU sits on the secret-seeded ExpandS/SampleY path. */
+#    define SHAKEX4_SQUEEZE_BODY(out, out_len, st, RATE, SQBLK)         \
+        do {                                                            \
             /* Division-free nblocks/off (out_len is PUBLIC): gcc -Os   \
              * re-emits a hardware `div` for `out_len/RATE` even with   \
              * constant RATE (KyberSlash class); this accumulator loop  \
              * avoids any divide under every compiler/opt. */           \
-            size_t off_ = 0, nblocks_ = 0;                            \
-            while (off_ + (RATE) <= (out_len)) {                      \
-                off_ += (RATE);                                       \
-                ++nblocks_;                                           \
-            }                                                         \
-            size_t tail_ = (out_len) - off_;                          \
-            uint8_t b0_[RATE], b1_[RATE], b2_[RATE], b3_[RATE];       \
-            if (nblocks_)                                             \
-                SQBLK((out)[0], (out)[1], (out)[2], (out)[3],         \
-                      nblocks_, (st));                                \
-            if (tail_) {                                              \
-                SQBLK(b0_, b1_, b2_, b3_, 1, (st));                   \
-                memcpy((out)[0] + off_, b0_, tail_);                  \
-                memcpy((out)[1] + off_, b1_, tail_);                  \
-                memcpy((out)[2] + off_, b2_, tail_);                  \
-                memcpy((out)[3] + off_, b3_, tail_);                  \
-            }                                                         \
+            size_t off_ = 0, nblocks_ = 0;                              \
+            while (off_ + (RATE) <= (out_len)) {                        \
+                off_ += (RATE);                                         \
+                ++nblocks_;                                             \
+            }                                                           \
+            size_t tail_ = (out_len)-off_;                              \
+            uint8_t b0_[RATE], b1_[RATE], b2_[RATE], b3_[RATE];         \
+            if (nblocks_)                                               \
+                SQBLK((out)[0], (out)[1], (out)[2], (out)[3], nblocks_, \
+                      (st));                                            \
+            if (tail_) {                                                \
+                SQBLK(b0_, b1_, b2_, b3_, 1, (st));                     \
+                memcpy((out)[0] + off_, b0_, tail_);                    \
+                memcpy((out)[1] + off_, b1_, tail_);                    \
+                memcpy((out)[2] + off_, b2_, tail_);                    \
+                memcpy((out)[3] + off_, b3_, tail_);                    \
+            }                                                           \
         } while (0)
 
 void xof128_avx2_init(xof_ctx_avx2 *ctx,
@@ -107,7 +107,7 @@ void xof256_avx2_squeeze(xof_ctx_avx2 *ctx,
                          shake256x4_squeezeblocks);
 }
 
-#else /* NGCC_MODE: 8-way SM3 DRBG ====================================== \
+#else /* NGCC_MODE: 8-way SM3 Hash_DRBG XOF ============================= \
        */
 
 #    include "drng_avx2.h"
@@ -116,17 +116,14 @@ void xof256_avx2_init(xof_ctx_avx2 *ctx,
                       const uint8_t *const seed[XOF_LANES_AVX2],
                       size_t seed_len)
 {
-    (void)init_random_number_avx2(ctx, seed, (unsigned long long)seed_len);
+    sm3xof_avx2_init(ctx, seed, seed_len);
 }
 
 void xof256_avx2_squeeze(xof_ctx_avx2 *ctx,
                          uint8_t *const out[XOF_LANES_AVX2],
                          size_t out_len)
 {
-    /* bytes -> bits *8 shim, identical to the scalar path; per-lane out[].
-     */
-    (void)get_random_number_avx2(ctx, out,
-                                 (unsigned long long)out_len * 8u);
+    sm3xof_avx2_squeeze(ctx, out, out_len);
 }
 
 void xof128_avx2_init(xof_ctx_avx2 *ctx,

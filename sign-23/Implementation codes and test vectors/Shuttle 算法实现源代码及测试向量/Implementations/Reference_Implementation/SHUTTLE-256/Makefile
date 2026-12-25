@@ -22,8 +22,8 @@
 MODES ?= 128 256 512
 # Test suite: t_params + test_xof (XOF build-verify), t_reduce + test_ntt
 # (reduce/NTT), test_pack (poly arith + all (de)serialization), and the rest.
-TESTS ?= t_params test_xof t_reduce test_ntt test_pack test_sampler test_approx test_samplers \
-         test_irs test_rounding test_rans test_sign test_kat
+TESTS ?= t_params test_xof test_sm3xof t_reduce test_ntt test_pack test_sampler test_approx test_samplers \
+         test_irs test_rounding test_rans test_sign test_msg_len test_api_bounds test_kat
 CC    ?= gcc
 
 # Exact NGCC Reference flags: pure ISO C99, NO asm/intrinsics,
@@ -56,13 +56,14 @@ XOF_SRCS = symmetric.c fips202.c
 # drng.c+auxfunc.c (seeding) IN ADDITION to the SHAKE xof backend.
 KAT_XOF = symmetric.c fips202.c drng.c auxfunc.c
 else
-XOF_SRCS = symmetric.c drng.c auxfunc.c
-KAT_XOF = $(XOF_SRCS)
+XOF_SRCS = symmetric.c sm3xof.c
+KAT_XOF = $(XOF_SRCS) drng.c auxfunc.c
 endif
 
 SH_SRCS = \
 't_params=' \
 "test_xof=$(XOF_SRCS)" \
+'test_sm3xof=sm3xof.c drng.c' \
 't_reduce=reduce.c' \
 'test_ntt=reduce.c poly_ntt.c' \
 'test_pack=packing.c poly.c reduce.c rans.c' \
@@ -73,6 +74,8 @@ SH_SRCS = \
 'test_rounding=rounding.c reduce.c poly.c poly_ntt.c packing.c rans.c' \
 'test_rans=packing.c poly.c reduce.c rans.c' \
 "test_sign=sign.c polyvec.c sampler.c sampler_u.c irs.c rounding.c packing.c poly.c poly_ntt.c reduce.c rans.c approx_exp.c approx_log.c $(XOF_SRCS)" \
+"test_msg_len=sign.c polyvec.c sampler.c sampler_u.c irs.c rounding.c packing.c poly.c poly_ntt.c reduce.c rans.c approx_exp.c approx_log.c $(XOF_SRCS)" \
+"test_api_bounds=SIG_AlgorithmInstance.c sign.c polyvec.c sampler.c sampler_u.c irs.c rounding.c packing.c poly.c poly_ntt.c reduce.c rans.c approx_exp.c approx_log.c $(KAT_XOF)" \
 "test_kat=SIG_AlgorithmInstance.c sign.c polyvec.c sampler.c sampler_u.c irs.c rounding.c packing.c poly.c poly_ntt.c reduce.c rans.c approx_exp.c approx_log.c $(KAT_XOF)"
 
 # Per-set NTT vendoring wiring: the per-mode scalar NTT lives under
@@ -83,7 +86,7 @@ QSET_128 = q15361n256
 QSET_256 = q61441n512
 QSET_512 = q59393n1024
 
-.PHONY: all check tables check-consts check-warn check-ct-reduce speed speed_txt profile profile_txt ct-scan clean
+.PHONY: all check tables check-consts check-warn check-ubsan check-ct-reduce speed speed_txt profile profile_txt ct-scan clean
 
 # Negative gate: the constant-time reduce substrate runs on SECRET NTT
 # residues, so reduce.c MUST contain no division mnemonic (the Barrett path is
@@ -111,7 +114,7 @@ all:
 	        *poly_ntt.c*|*polyvec.c*) extra="ntt/$$qs/ntt_ref.c"; inc="-Intt/$$qs";; \
 	      esac; \
 	      stats=""; \
-	      case "$$t" in trace_kat) stats="-DTEST_RANS_STATS";; diff_fuzz) stats="-DDIFF_FUZZ_N=$(DIFF_FUZZ_N)";; test_sign) stats="-DSIG_RAW";; esac; \
+	      case "$$t" in trace_kat) stats="-DTEST_RANS_STATS";; diff_fuzz) stats="-DDIFF_FUZZ_N=$(DIFF_FUZZ_N)";; test_sign) stats="-DSIG_RAW -DSHUTTLE_BENCH";; esac; \
 	      $(CC) $(CFLAGS) $$inc $(MODEFLAG) $$stats -DSHUTTLE_MODE=$$m test/$$t.c $$srcs $$extra $(LDLIBS) \
 	        -o $(BINDIR)/$${t}_$${m} || exit 1; \
 	    done; \
@@ -134,10 +137,11 @@ check: all
 # the per-qset tools/ntt/<qset>/gen_ntt.py -- there is no gen_zetas.py).
 tables:
 	cd ../tools && python3 gen_params.py && python3 gen_bounds.py \
+	  && python3 gen_ntt_ref_consts.py \
 	  && python3 gen_rcdt.py && python3 gen_approx_exp_poly.py && python3 gen_approx_log_poly.py \
 	  && python3 gen_irs_consts.py && python3 gen_rounding.py \
 	  && python3 gen_rans_tables.py && python3 SigSize.py
-	@echo "tables: regenerated params + bounds + rcdt + approx + irs + rounding + rans"
+	@echo "tables: regenerated params + bounds + ntt_ref + rcdt + approx + irs + rounding + rans"
 
 # Reproducible-constants drift gate (SEPARATE from `tables`).  Back up each
 # generated header, re-run its generator, cmp against the committed bytes, FAIL
@@ -152,6 +156,18 @@ check-consts:
 	  && echo "  PASS: params.h reproducible (params + bounds drift-free)" \
 	  || { echo "  FAIL: params.h drift"; diff $(BINDIR)/params.h.bak params.h; rm -f $(BINDIR)/params.h.bak; exit 1; }
 	@rm -f $(BINDIR)/params.h.bak
+	@echo "== scalar NTT consts (gen_ntt_ref_consts.py) =="
+	@for qs in $(QSET_128) $(QSET_256) $(QSET_512); do \
+	  cp ntt/$$qs/ntt_ref.c $(BINDIR)/ntt_ref_$$qs.bak; \
+	done
+	@( cd ../tools && python3 gen_ntt_ref_consts.py >/dev/null 2>&1 ) \
+	  || { echo "  FAIL: gen_ntt_ref_consts.py error"; exit 1; }
+	@for qs in $(QSET_128) $(QSET_256) $(QSET_512); do \
+	  cmp -s ntt/$$qs/ntt_ref.c $(BINDIR)/ntt_ref_$$qs.bak \
+	    && echo "  PASS: ntt/$$qs/ntt_ref.c reproducible" \
+	    || { echo "  FAIL: ntt/$$qs/ntt_ref.c drift"; exit 1; }; \
+	  rm -f $(BINDIR)/ntt_ref_$$qs.bak; \
+	done
 	@echo "== vendored NTT (gen_ntt.py per <qset>; the AVX2/AVX512 .S + consts) =="
 	@rm -rf $(BINDIR)/ntt_regen
 	@mkdir -p $(BINDIR)/ntt_regen
@@ -185,8 +201,8 @@ check-consts:
 	  && $(BINDIR)/vlog >/dev/null 2>&1 && echo "  PASS: ApproxLog >= 57-bit + monotone + pin + CT-scan + x2==scalar" \
 	  || { echo "  FAIL: ApproxLog precision gate"; exit 1; }
 	@rm -f $(BINDIR)/vexp $(BINDIR)/vlog
-	@echo "== irs.c (gen_irs_consts.py) + rounding_consts.h (gen_rounding.py) + rans.h (gen_rans_tables.py+SigSize.py) =="
-	@cp irs.c $(BINDIR)/irs.bak; cp ../tools/rounding_consts.h $(BINDIR)/rnd.bak; cp rans.h $(BINDIR)/rans.bak
+	@echo "== irs.c (gen_irs_consts.py) + rounding_consts.h (gen_rounding.py) + rans.{h,c} (gen_rans_tables.py+SigSize.py) =="
+	@cp irs.c $(BINDIR)/irs.bak; cp ../tools/rounding_consts.h $(BINDIR)/rnd.bak; cp rans.h $(BINDIR)/rans.bak; cp rans.c $(BINDIR)/rans_c.bak
 	@( cd ../tools && python3 gen_irs_consts.py >/dev/null 2>&1 && python3 gen_rounding.py >/dev/null 2>&1 \
 	     && python3 gen_rans_tables.py >/dev/null 2>&1 && python3 SigSize.py >/dev/null 2>&1 ) \
 	  || { echo "  FAIL: irs/rounding/rans generator error"; exit 1; }
@@ -196,7 +212,9 @@ check-consts:
 	  || { echo "  FAIL: rounding_consts.h drift"; exit 1; }
 	@cmp -s rans.h $(BINDIR)/rans.bak && echo "  PASS: rans.h (rANS tables + reserve) reproducible" \
 	  || { echo "  FAIL: rans.h drift"; exit 1; }
-	@rm -f $(BINDIR)/irs.bak $(BINDIR)/rnd.bak $(BINDIR)/rans.bak
+	@cmp -s rans.c $(BINDIR)/rans_c.bak && echo "  PASS: rans.c (static const dsym tables) reproducible" \
+	  || { echo "  FAIL: rans.c drift"; exit 1; }
+	@rm -f $(BINDIR)/irs.bak $(BINDIR)/rnd.bak $(BINDIR)/rans.bak $(BINDIR)/rans_c.bak
 	@echo "check-consts: all generated constants reproducible"
 
 # Reference warning gate: the ref build MUST be clean under -Werror -Wpedantic
@@ -212,24 +230,44 @@ check-warn:
 	      case "$$srcs" in \
 	        *poly_ntt.c*|*polyvec.c*) extra="ntt/$$qs/ntt_ref.c"; inc="-Intt/$$qs";; \
 	      esac; \
-	      $(CC) $(CFLAGS) $$inc -Werror $(MODEFLAG) -DSHUTTLE_MODE=$$m test/$$t.c $$srcs $$extra $(LDLIBS) \
+	      stats=""; \
+	      case "$$t" in test_sign) stats="-DSIG_RAW -DSHUTTLE_BENCH";; esac; \
+	      $(CC) $(CFLAGS) $$inc -Werror $(MODEFLAG) $$stats -DSHUTTLE_MODE=$$m test/$$t.c $$srcs $$extra $(LDLIBS) \
 	        -o $(BINDIR)/$${t}_$${m}_warn || { echo "  FAIL: $$t mode=$$m has warnings"; exit 1; }; \
 	    done; \
 	  done; \
 	done
 	@echo "check-warn: ref builds clean under -Werror -Wpedantic -Wall -Wextra"
 
+# Undefined-behaviour gate: build and run the scheme-only tests (those that
+# do not link the harness-supplied drng.c) with UBSan in trap-on-first-report
+# mode.  Any undefined operation on the KeyGen/Sign/Verify, sampler, IRS,
+# rounding or rANS paths fails the run.
+UBSAN_TESTS ?= test_irs test_samplers test_rounding test_pack test_rans test_sign test_msg_len
+UBSAN_FLAGS ?= -fsanitize=undefined -fno-sanitize-recover=undefined
+check-ubsan:
+	@mkdir -p $(BINDIR)
+	@$(MAKE) --no-print-directory check TESTS="$(UBSAN_TESTS)" MODE=$(MODE) \
+	  MODES="$(MODES)" BINDIR=$(BINDIR)/ubsan \
+	  CFLAGS="$(CFLAGS) -g $(UBSAN_FLAGS)" > $(BINDIR)/ubsan.log 2>&1 \
+	  || { tail -n 20 $(BINDIR)/ubsan.log; echo "  FAIL: check-ubsan"; exit 1; }
+	@if grep -q "runtime error" $(BINDIR)/ubsan.log; then \
+	  grep "runtime error" $(BINDIR)/ubsan.log | sort -u | head; \
+	  echo "  FAIL: check-ubsan"; exit 1; fi
+	@rm -f $(BINDIR)/ubsan.log
+	@echo "check-ubsan: [$(UBSAN_TESTS)] x [$(MODES)] run clean under UBSan ($(MODELABEL))"
+
 # KAT regression lock.  test_kat replays the KAT_SIG.c byte protocol,
 # FNV-1a hashes the pk||sk||sn transcript, asserts verify-accept + tamper-reject,
 # prints KAT_hash.  These are the production rANS-path hashes (test_kat builds
 # WITHOUT -DSIG_RAW).  Re-record on any output-changing diff (samplers/encoding).
 # RAW-path hashes (for -DSIG_RAW debugging) are kept in tools/pyref/README.md.
-KAT_128_NGCC = 5525731303976652954
-KAT_256_NGCC = 4684222326669620474
-KAT_512_NGCC = 8059965594724964533
-KAT_128_SHA3 = 11439871523140599355
-KAT_256_SHA3 = 8372293911548186006
-KAT_512_SHA3 = 12332646238986233852
+KAT_128_NGCC = 6258197498829781915
+KAT_256_NGCC = 11991019155782000870
+KAT_512_NGCC = 7361983365481547157
+KAT_128_SHA3 = 2607093353052859297
+KAT_256_SHA3 = 13989582351619598660
+KAT_512_SHA3 = 16195005255606960816
 MODELABEL = $(if $(filter SHA3,$(MODE)),SHA3,NGCC)
 check-kat: all
 	@KAT_128=$(KAT_128_$(MODELABEL)); KAT_256=$(KAT_256_$(MODELABEL)); KAT_512=$(KAT_512_$(MODELABEL)); \

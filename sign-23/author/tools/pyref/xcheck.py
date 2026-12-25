@@ -48,7 +48,7 @@ def build_and_run(mode):
     qs = QSET[mode]
     binp = os.path.join(HERE, "xcheck_dump_%d" % mode)
     srcs = ["reduce.c", "poly.c", "poly_ntt.c", "packing.c", "rans.c",
-            "drng.c", "ntt/%s/ntt_ref.c" % qs]
+            "sm3xof.c", "ntt/%s/ntt_ref.c" % qs]
     cmd = ["gcc", "-O2", "-std=c99",
            "-I" + REF, "-I" + os.path.join(REF, "test"),
            "-I" + os.path.normpath(os.path.join(HERE, "..", "..", "tools")),

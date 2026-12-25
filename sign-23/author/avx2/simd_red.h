@@ -50,7 +50,7 @@ typedef __m256i simdv;
 #define SIMD_BARRETT_2Q (((uint64_t)1 << SIMD_BARRETT_SH) / (uint64_t)DQ)
 
 /* ---- 8x32 unsigned Barrett: au mod d in [0,d), au in [0,2^31], REC =
- * floor(2^46/d).  Mirrors barrett_mod_u.  au*REC is a 32x32->64 product;
+ * floor(2^46/d).  Mirrors barrett_mod_u.  au*REC is a 32x33->64 product;
  * _mm256_mul_epu32 takes the even 32-bit lanes (0,2,4,6) of each operand,
  * so we run two passes (even lanes, then the >>32-shifted odd lanes) and
  * recombine the two >>46 quotients into one ymm of 8 32-bit quotients. */
@@ -63,6 +63,17 @@ static inline __m256i simd_barrett_mod_u(__m256i au, uint32_t d,
     /* odd lanes shifted into even slots -> four 64-bit products */
     __m256i ao = _mm256_srli_epi64(au, 32);
     __m256i po = _mm256_mul_epu32(ao, vrec);
+    /* REC needs 33 bits when d < 2^14 (SHUTTLE-128: floor(2^46/15361) >
+     * 2^32), but _mm256_mul_epu32 reads only the low 32 bits of vrec, so
+     * the high part is added separately.  au <= 2^31 and REC < 2^33 keep
+     * au*REC below 2^64.  REC is a compile-time constant after inlining. */
+    if ((REC >> 32) != 0) {
+        const __m256i vrh = _mm256_set1_epi64x((long long)(REC >> 32));
+        pe = _mm256_add_epi64(
+            pe, _mm256_slli_epi64(_mm256_mul_epu32(au, vrh), 32));
+        po = _mm256_add_epi64(
+            po, _mm256_slli_epi64(_mm256_mul_epu32(ao, vrh), 32));
+    }
     /* quotient = product >> 46 (each fits 32 bits) */
     pe = _mm256_srli_epi64(pe, SIMD_BARRETT_SH);
     po = _mm256_srli_epi64(po, SIMD_BARRETT_SH);

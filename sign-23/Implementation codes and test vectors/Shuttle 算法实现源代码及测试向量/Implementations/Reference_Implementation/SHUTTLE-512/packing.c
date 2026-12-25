@@ -19,6 +19,7 @@
 #include "params.h"
 #include "poly.h"
 #include "rans.h"
+#include "zeroize.h"
 
 /* ceil(q / alpha_b): the legal value range [0, CEIL_Q_ALPHA_B) of a packed
  * pk field b1 = b/alpha_b.  Reproducible closed form of (q, alpha_b):
@@ -227,6 +228,7 @@ void pack_sk(uint8_t sk[CRYPTO_SECRETKEYBYTES],
                        CRYPTO_SECRETKEYBYTES,
                    "skEncode layout must sum to CRYPTO_SECRETKEYBYTES");
     (void)cur;
+    shuttle_zeroize(&tmp, sizeof(tmp)); /* held shifted s / e' coeffs */
 }
 
 int unpack_sk(uint8_t seedA[SEEDBYTES], poly b[EM],
@@ -237,6 +239,7 @@ int unpack_sk(uint8_t seedA[SEEDBYTES], poly b[EM],
     unsigned i, k;
     size_t cur = 0;
     uint32_t fail = 0;
+    poly t; /* scratch for decoded secret fields, wiped on return */
 
     /* (1) seedA */
     memcpy(seedA, sk + cur, SEEDBYTES);
@@ -265,7 +268,6 @@ int unpack_sk(uint8_t seedA[SEEDBYTES], poly b[EM],
 
     /* (5) s : unshift -BS_ENC, RANGE-CHECK into [-BS_ENC, BS_ENC]. */
     for (i = 0; i < (unsigned)ELL; ++i) {
-        poly t;
         bytes_to_poly(&t, sk + cur, DS_BITS);
         for (k = 0; k < N; ++k) {
             int32_t v = t.coeffs[k] - BS_ENC;
@@ -277,7 +279,6 @@ int unpack_sk(uint8_t seedA[SEEDBYTES], poly b[EM],
 
     /* (6) e' : unshift -BE_ENC, RANGE-CHECK into [-BE_ENC, BE_ENC]. */
     for (i = 0; i < (unsigned)EM; ++i) {
-        poly t;
         bytes_to_poly(&t, sk + cur, DE_BITS);
         for (k = 0; k < N; ++k) {
             int32_t v = t.coeffs[k] - BE_ENC;
@@ -288,6 +289,7 @@ int unpack_sk(uint8_t seedA[SEEDBYTES], poly b[EM],
     }
 
     (void)cur;
+    shuttle_zeroize(&t, sizeof(t));
     return fail ? -1 : 0;
 }
 
@@ -350,7 +352,8 @@ int unpack_com(poly *comY_h, poly *comY_0,
  *   head = z >> b  (arithmetic shift = floor(z / 2^b) for negative z too);
  *   low  = z & (2^b - 1)  (always in [0, 2^b));
  * reconstruction z = (head << b) | low = 2^b*head + low, NO modular
- * reduction (Description.tex:2364-2369; decode condition 2). */
+ * reduction (Description.tex:2602 for the reconstruction line and the
+ * canonical-decoding condition 2 at Description.tex:2621). */
 static inline void sig_split_z(int32_t z, int b, int32_t *head,
                                int32_t *low)
 {
@@ -360,7 +363,14 @@ static inline void sig_split_z(int32_t z, int b, int32_t *head,
 
 static inline int32_t sig_join_z(int32_t head, int32_t low, int b)
 {
-    return (head << b) | low; /* = 2^b*head + low, no mod */
+    /* = 2^b*head + low, no modular reduction.  Done in UNSIGNED arithmetic:
+     * `head` is a signed quotient whose low slot is negative (RANS_Q0_LO is
+     * -26/-17/-16, RANS_QS_LO is -15/-24), and C99 6.5.7 makes left-shifting
+     * a negative value undefined behaviour even though every compiler we use
+     * emits an arithmetic shift.  The bit pattern (hence the reconstructed
+     * coefficient) is identical to `(head << b) | low`; verified exhaustively
+     * over the reachable (head, low, b) ranges. */
+    return (int32_t)(((uint32_t)head << b) | (uint32_t)low);
 }
 
 /* pack_sig_zlow / unpack_sig_zlow: the raw low-bit body R, LSB-first per

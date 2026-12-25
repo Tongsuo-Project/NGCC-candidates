@@ -43,8 +43,10 @@
 #include <string.h>
 
 #include "approx_exp.h" /* approx_exp_accept_q64_x4, approx_exp_accept_q64 */
+#include "ct.h"         /* ct_select_i32 (value-barrier select) */
 #include "rcdt_tables.h" /* SHUTTLE_RCDT_Z, SHUTTLE_RCDT_NOISE_* */
 #include "test/prof.h" /* PT_G_SHAKE/BASESAMP/APPROXEXP/FINAL -- ((void)0) unless PROF_TIME */
+#include "zeroize.h"
 
 #if defined(USE_AVX2_SAMPLER) && defined(__AVX2__)
 #    include <immintrin.h>
@@ -145,6 +147,7 @@ static void xof_nway_fill16(uint8_t *const dst[XOF_STREAMS],
         } else {
             xof256_avx2_init(&ctx, seedp, nonce_len);
             xof256_avx2_squeeze(&ctx, outp, block_len);
+            shuttle_zeroize(&ctx, sizeof(ctx));
         }
     }
 }
@@ -179,23 +182,25 @@ static uint32_t get_le_masked(const uint8_t *p, unsigned nbytes,
  *  ExpandSeeds (DS 0x00, xof256, single one-shot)                       *
  * ===================================================================== */
 void expand_seeds(uint8_t T[EXPAND_SEEDS_BYTES],
-                  const uint8_t xi[SEEDBYTES], uint32_t kappa)
+                  const uint8_t xi[SECRETSEEDBYTES], uint32_t kappa)
 {
     /* absorb 0x00 || xi || IntToBytes(EM,2) || IntToBytes(kappa,4) */
-    uint8_t in[1 + SEEDBYTES + 2 + 4];
+    uint8_t in[1 + SECRETSEEDBYTES + 2 + 4];
     xof_ctx ctx;
     in[0] = DS_EXPAND_SEEDS;
-    memcpy(in + 1, xi, SEEDBYTES);
-    put_le16(in + 1 + SEEDBYTES, (uint16_t)EM);
-    put_le32(in + 1 + SEEDBYTES + 2, kappa);
+    memcpy(in + 1, xi, SECRETSEEDBYTES);
+    put_le16(in + 1 + SECRETSEEDBYTES, (uint16_t)EM);
+    put_le32(in + 1 + SECRETSEEDBYTES + 2, kappa);
     xof256_init(&ctx, in, sizeof(in));
     xof256_squeeze(&ctx, T, EXPAND_SEEDS_BYTES);
+    shuttle_zeroize(in, sizeof(in));
+    shuttle_zeroize(&ctx, sizeof(ctx));
 }
 
 /* ===================================================================== *
  *  ExpandSigningSeeds (DS 0x01, xof256, single one-shot, Sign-only)     *
  * ===================================================================== */
-void expand_signing_seeds(uint8_t seedY[SEEDBYTES],
+void expand_signing_seeds(uint8_t seedY[SECRETSEEDBYTES],
                           const uint8_t K[CHALLENGESEEDBYTES],
                           const uint8_t rnd[RNDBYTES],
                           const uint8_t mu[CHALLENGESEEDBYTES],
@@ -215,7 +220,9 @@ void expand_signing_seeds(uint8_t seedY[SEEDBYTES],
     put_le32(in + off, kappa);
     off += 4;
     xof256_init(&ctx, in, off);
-    xof256_squeeze(&ctx, seedY, SEEDBYTES);
+    xof256_squeeze(&ctx, seedY, SECRETSEEDBYTES);
+    shuttle_zeroize(in, sizeof(in));
+    shuttle_zeroize(&ctx, sizeof(ctx));
 }
 
 /* ===================================================================== *
@@ -532,7 +539,7 @@ void expand_a(poly16 agen[EM], poly16 hAgen[EM * ELL],
 static size_t gs_build_nonce(const gauss_stream *gs, uint8_t *nonce)
 {
     size_t seedlen =
-        (gs->tag == DS_SAMPLE_Y) ? SEEDBYTES : CHALLENGESEEDBYTES;
+        (gs->tag == DS_SAMPLE_Y) ? SECRETSEEDBYTES : CHALLENGESEEDBYTES;
     nonce[0] = gs->tag;
     memcpy(nonce + 1, gs->seed, seedlen);
     put_le16(nonce + 1 + seedlen, gs->lane);
@@ -555,6 +562,7 @@ void gauss_stream_init(gauss_stream *gs, uint8_t tag, const uint8_t *seed,
     gs->fill_count = 0;
     nlen = gs_build_nonce(gs, nonce);
     xof256_init(&gs->ctx, nonce, nlen);
+    shuttle_zeroize(nonce, sizeof(nonce));
 }
 
 /* Draw one gauss_block_bytes block into gs->buf+gs->avail.  Source order:
@@ -576,14 +584,16 @@ static void gs_fill(gauss_stream *gs)
     }
     if (gs->ff_blocks) {
         uint8_t nonce[1 + CHALLENGESEEDBYTES + 2];
+        uint8_t skip[GAUSS_STREAM_BLOCK];
         size_t nlen = gs_build_nonce(gs, nonce);
         size_t f;
         xof256_init(&gs->ctx, nonce, nlen);
+        shuttle_zeroize(nonce, sizeof(nonce));
         for (f = 0; f < gs->ff_blocks; f++) {
-            uint8_t skip[GAUSS_STREAM_BLOCK];
             size_t skip_len = gauss_block_bytes(gs->tag, f);
             xof256_squeeze(&gs->ctx, skip, skip_len);
         }
+        shuttle_zeroize(skip, sizeof(skip));
         gs->ff_blocks = 0;
     }
     xof256_squeeze(&gs->ctx, gs->buf + gs->avail, blk);
@@ -615,8 +625,8 @@ void gs_ensure(gauss_stream *gs, size_t need)
  * XOF_STREAMS lanes in lockstep (uniform, no skip problem since every lane
  * draws exactly K blocks), then each lane consumes scalar from its K*blk
  * private region. A lane that needs a (K+1)-th block hits gs_fill's
- * fallback: under NGCC the lane's evolved DRBG state V_K is copied
- * straight out of the post-bulk N-way ctx (drng_copy_lane, one SoA
+ * fallback: under NGCC the lane's evolved SM3-XOF state V_K is copied
+ * straight out of the post-bulk N-way ctx (sm3xof_copy_lane, one SoA
  * memcpy), so the lane's gs->ctx is already at V_K and continuation
  * squeezes are byte-identical to ref; under SHA3 the lane re-inits and
  * fast-forwards K blocks (ff_blocks) on its first fallback.  K is tuned
@@ -627,15 +637,15 @@ void gs_ensure(gauss_stream *gs, size_t need)
  * comment). */
 
 #    ifndef SHA3_MODE
-/* Copy lane `lane`'s evolved SM3-DRBG state out of a (post-bulk) N-way ctx
+/* Copy lane `lane`'s evolved SM3-XOF state out of a (post-bulk) N-way ctx
  * into a scalar ctx, so scalar squeezes continue the exact same V-chain.
  */
-static void drng_copy_lane(xof_ctx *dst, const xof_ctx_avx2 *src,
-                           unsigned lane)
+static void sm3xof_copy_lane(xof_ctx *dst, const xof_ctx_avx2 *src,
+                             unsigned lane)
 {
-    memcpy(dst->V, src->V[lane], SEEDLEN);
-    memcpy(dst->C, src->C[lane], SEEDLEN);
-    memcpy(dst->reseed_counter, src->reseed_counter[lane], SEEDLEN);
+    memcpy(dst->V, src->V[lane], SM3XOF_SEEDLEN);
+    memcpy(dst->C, src->C[lane], SM3XOF_SEEDLEN);
+    memcpy(dst->ctr, src->ctr[lane], SM3XOF_SEEDLEN);
 }
 #    endif
 
@@ -643,22 +653,25 @@ static void drng_copy_lane(xof_ctx *dst, const xof_ctx_avx2 *src,
  * to consume from its private region (with the V_K fallback ctx prepared).
  * Returns the malloc'd bulk buffer (caller frees) or NULL on OOM. */
 static uint8_t *gauss_bulk_setup(gauss_stream gss[XOF_STREAMS],
-                                  uint8_t tag, const uint8_t *seed,
-                                  size_t K)
+                                 uint8_t tag, const uint8_t *seed,
+                                 size_t K, size_t *bulk_bytes_out)
 {
     const size_t lanes = (size_t)XOF_LANES_AVX2;
     const size_t passes = (size_t)XOF_STREAMS / lanes;
     const size_t first = gauss_block_bytes(tag, 0);
     const size_t refill = gauss_block_bytes(tag, 1);
     const size_t lane_bytes = first + (K > 1 ? (K - 1) * refill : 0);
-    size_t seedlen = (tag == DS_SAMPLE_Y) ? SEEDBYTES : CHALLENGESEEDBYTES;
+    const size_t bulk_bytes = (size_t)XOF_STREAMS * lane_bytes;
+    size_t seedlen =
+        (tag == DS_SAMPLE_Y) ? SECRETSEEDBYTES : CHALLENGESEEDBYTES;
     size_t nlen = 1 + seedlen + 2;
     uint8_t nonces[XOF_STREAMS][1 + CHALLENGESEEDBYTES + 2];
     xof_ctx_avx2 nctx[XOF_STREAMS / XOF_LANES_AVX2];
     uint8_t *bulk;
     size_t i, p, k, t;
 
-    bulk = (uint8_t *)malloc((size_t)XOF_STREAMS * lane_bytes);
+    *bulk_bytes_out = bulk_bytes;
+    bulk = (uint8_t *)malloc(bulk_bytes);
     if (!bulk)
         return NULL;
 
@@ -673,7 +686,7 @@ static uint8_t *gauss_bulk_setup(gauss_stream gss[XOF_STREAMS],
             seedp[k] = nonces[p * lanes + k];
         xof256_avx2_init(&nctx[p], seedp, nlen);
     }
-#ifdef SHA3_MODE
+#    ifdef SHA3_MODE
     /* SHAKE is continuous across scalar squeezes; one lane-wide squeeze of
      * the concatenated initial and refill blocks preserves that stream. */
     for (p = 0; p < passes; p++) {
@@ -683,7 +696,7 @@ static uint8_t *gauss_bulk_setup(gauss_stream gss[XOF_STREAMS],
         xof256_avx2_squeeze(&nctx[p], outp, lane_bytes);
     }
     (void)i;
-#else
+#    else
     /* SM3 Hash-DRBG advances once per squeeze, so preserve the exact
      * initial-then-refill call boundaries lane by lane. */
     for (i = 0; i < K; i++) {
@@ -698,7 +711,7 @@ static uint8_t *gauss_bulk_setup(gauss_stream gss[XOF_STREAMS],
             xof256_avx2_squeeze(&nctx[p], outp, blk);
         }
     }
-#endif
+#    endif
     for (t = 0; t < XOF_STREAMS; t++) {
         gss[t].tag = tag;
         gss[t].seed = seed;
@@ -708,14 +721,16 @@ static uint8_t *gauss_bulk_setup(gauss_stream gss[XOF_STREAMS],
         gss[t].fill_count = 0;
         gss[t].bulk_ptr = bulk + t * lane_bytes;
         gss[t].bulk_left = K;
-#ifdef SHA3_MODE
+#    ifdef SHA3_MODE
         gss[t].ff_blocks = K;
-#else
-        drng_copy_lane(&gss[t].ctx, &nctx[t / lanes],
-                       (unsigned)(t % lanes));
+#    else
+        sm3xof_copy_lane(&gss[t].ctx, &nctx[t / lanes],
+                         (unsigned)(t % lanes));
         gss[t].ff_blocks = 0;
-#endif
+#    endif
     }
+    shuttle_zeroize(nonces, sizeof(nonces));
+    shuttle_zeroize(nctx, sizeof(nctx));
     return bulk;
 }
 #endif /* USE_AVX2_XOF_NWAY && __AVX2__ */
@@ -754,6 +769,7 @@ static void noise_consume_minibatch(gauss_stream *gs, int32_t *dst,
             dst[(*cnt)++] = r;
     }
     gs->pos += NOISE_MINIBATCH_RAND_BYTES; /* WHOLE tail consumed */
+    shuttle_zeroize(mag, sizeof(mag));
 }
 
 /* noise_minibatch: scalar single-lane mini-batch (A) -- ensure one
@@ -797,8 +813,9 @@ void expand_s(poly s1s2[ELL + EM],
         gauss_stream *gss = (gauss_stream *)malloc((size_t)XOF_STREAMS *
                                                    sizeof(gauss_stream));
         if (gss) {
+            size_t bulk_bytes = 0;
             uint8_t *bulk = gauss_bulk_setup(gss, DS_EXPAND_S, seedsk,
-                                             BULK_K_EXPAND_S);
+                                             BULK_K_EXPAND_S, &bulk_bytes);
             if (bulk) {
                 for (t = 0; t < XOF_STREAMS; t++) {
                     size_t cnt = 0;
@@ -812,7 +829,10 @@ void expand_s(poly s1s2[ELL + EM],
                                         &cnt, we, RCDT_NOISE_E,
                                         RCDT_NOISE_E_ENTRIES);
                 }
+                shuttle_zeroize(bulk, bulk_bytes);
                 free(bulk);
+                shuttle_zeroize(
+                    gss, (size_t)XOF_STREAMS * sizeof(gauss_stream));
                 free(gss);
                 return;
             }
@@ -834,6 +854,7 @@ void expand_s(poly s1s2[ELL + EM],
         while (cnt < we)
             noise_minibatch(&gs, ebar + (size_t)t * we, &cnt, we,
                             RCDT_NOISE_E, RCDT_NOISE_E_ENTRIES);
+        shuttle_zeroize(&gs, sizeof(gs));
     }
 }
 
@@ -903,19 +924,19 @@ void sample_c(poly *c, const uint8_t seedC[CHALLENGESEEDBYTES])
  *  WHY (B) IS BYTE-EXACT TO (A) (consumed-bytes invariance):
  *  lane k's gauss_stream is the deterministic byte schedule
  *      xof256(0x08 || seedY || LE16(k) || LE16(refill)),  refill = 1,2,...
- *  consumed in a fixed sign/padding prefix + 676-byte GAUSS_BATCH mini-batches with
- * a fully-consumed-up-front tail (the cursor advances regardless of the
- * early coefcnt==count break).  Lane k consumes refills 1..R_k.  Both
- * paths use the IDENTICAL nonce schedule (gs_build_nonce) and the
- * IDENTICAL per-buffer consumption kernels; only WHERE the bytes are
- * computed moves -- (A) makes them one scalar squeeze at a time, (B) makes
- * the not-done lanes' next blocks N-at-a-time.  The N-way SM3/SHAKE
- * kernels were proven byte-for-byte equal to the scalar xof256 over the
- * same nonce (lane-equivalence, test_xof_nway).  So the bytes lane k
- * CONSUMES -- and therefore every sampled coefficient and the KAT hash --
- * are unchanged.  Extra N-way bytes produced for already-finished lanes in
- * a round are simply UNUSED (harmless: the KAT depends only on the bytes
- * each lane CONSUMES). */
+ *  consumed in a fixed sign/padding prefix + 676-byte GAUSS_BATCH
+ * mini-batches with a fully-consumed-up-front tail (the cursor advances
+ * regardless of the early coefcnt==count break).  Lane k consumes
+ * refills 1..R_k.  Both paths use the IDENTICAL nonce schedule
+ * (gs_build_nonce) and the IDENTICAL per-buffer consumption kernels; only
+ * WHERE the bytes are computed moves -- (A) makes them one scalar squeeze
+ * at a time, (B) makes the not-done lanes' next blocks N-at-a-time.  The
+ * N-way SM3/SHAKE kernels were proven byte-for-byte equal to the scalar
+ * xof256 over the same nonce (lane-equivalence, test_xof_nway).  So the
+ * bytes lane k CONSUMES -- and therefore every sampled coefficient and the
+ * KAT hash -- are unchanged.  Extra N-way bytes produced for
+ * already-finished lanes in a round are simply UNUSED (harmless: the KAT
+ * depends only on the bytes each lane CONSUMES). */
 
 /* gs_load_sign_stream: consume the up-front OUTPUT-indexed sign stream
  * from the lane buffer into `signs` (signbytes = (count+7)/8).  PURE
@@ -937,8 +958,8 @@ static void gs_load_sign_stream(gauss_stream *gs, uint8_t *signs,
  * the EXACT scalar body extracted verbatim from gauss_stream_chunk,
  * shared by the scalar (A) and N-way (B) paths so they cannot diverge. */
 static void gs_consume_minibatch(gauss_stream *gs, int32_t *dst,
-                                  size_t *coefcnt, size_t count,
-                                  const uint8_t *signs)
+                                 size_t *coefcnt, size_t count,
+                                 const uint8_t *signs)
 {
     int32_t x[GAUSS_BATCH];
     int32_t yv[GAUSS_BATCH];
@@ -970,35 +991,50 @@ static void gs_consume_minibatch(gauss_stream *gs, int32_t *dst,
     {
         int32_t cand[GAUSS_BATCH], negcand[GAUSS_BATCH];
         int32_t accept[GAUSS_BATCH], z0[GAUSS_BATCH];
-        gauss_finalize_batch(cand, negcand, accept, z0, x, yv, phat,
-                             tailp, GAUSS_BATCH);
+        gauss_finalize_batch(cand, negcand, accept, z0, x, yv, phat, tailp,
+                             GAUSS_BATCH);
         for (j = 0; j < GAUSS_BATCH; j++) {
             uint32_t done = ct_is_zero_u32((uint32_t)(count - *coefcnt));
-            uint32_t d = (uint32_t)ct_sel_i32(
-                done, (int32_t)dummy, (int32_t)*coefcnt);
+            uint32_t d = (uint32_t)ct_sel_i32(done, (int32_t)dummy,
+                                              (int32_t)*coefcnt);
             uint32_t sgn = (uint32_t)(signs[d >> 3] >> (d & 7)) & 1u;
             uint32_t fold = (uint32_t)(foldp[j >> 3] >> (j & 7)) & 1u;
-            uint32_t keep = (uint32_t)accept[j] &
-                            (1u ^ ((uint32_t)z0[j] & fold));
+            uint32_t keep =
+                (uint32_t)accept[j] & (1u ^ ((uint32_t)z0[j] & fold));
+            /* sgn is the secret sign of the output coefficient: both
+             * candidates are loaded and combined under a barrier mask,
+             * so neither a branch nor the load address depends on it.
+             * Only the accept bit steers the store, and the accepted
+             * values are independent of the rejection pattern. */
+            int32_t nc = negcand[j], pc = cand[j];
+            int32_t v = ct_select_i32(sgn, nc, pc); /* ct: no branch */
             if (keep && *coefcnt < count)
-                dst[(*coefcnt)++] = sgn ? negcand[j] : cand[j];
+                dst[(*coefcnt)++] = v;
         }
+        shuttle_zeroize(cand, sizeof(cand));
+        shuttle_zeroize(negcand, sizeof(negcand));
+        shuttle_zeroize(accept, sizeof(accept));
+        shuttle_zeroize(z0, sizeof(z0));
     }
 #else
     for (j = 0; j < GAUSS_BATCH; j++) {
         int32_t r;
         uint32_t done = ct_is_zero_u32((uint32_t)(count - *coefcnt));
-        uint32_t d = (uint32_t)ct_sel_i32(
-            done, (int32_t)dummy, (int32_t)*coefcnt);
+        uint32_t d =
+            (uint32_t)ct_sel_i32(done, (int32_t)dummy, (int32_t)*coefcnt);
         uint32_t sgn = (uint32_t)(signs[d >> 3] >> (d & 7)) & 1u;
         uint32_t fold = (uint32_t)(foldp[j >> 3] >> (j & 7)) & 1u;
-        if (gauss_finalize(&r, x[j], yv[j], phat[j],
-                           tailp + (size_t)j * GAUSS_RAND_BYTES,
-                           sgn, fold) && *coefcnt < count)
+        int keep = gauss_finalize(&r, x[j], yv[j], phat[j],
+                                  tailp + (size_t)j * GAUSS_RAND_BYTES,
+                                  sgn, fold);
+        if (keep && *coefcnt < count)
             dst[(*coefcnt)++] = r;
     }
 #endif
     gs->pos += SAMPLE_Y_RAND_BYTES;
+    shuttle_zeroize(x, sizeof(x));
+    shuttle_zeroize(yv, sizeof(yv));
+    shuttle_zeroize(phat, sizeof(phat));
 }
 
 /* gauss_stream_chunk: scalar per-lane path (A) -- produce a flat run of
@@ -1029,9 +1065,10 @@ void gauss_stream_chunk(gauss_stream *gs, int32_t *dst, size_t count)
         }
         gs_consume_minibatch(gs, dst, &coefcnt, count, signs);
     }
+    shuttle_zeroize(signs, sizeof(signs));
 }
 
-void sample_y(poly y[KVEC], const uint8_t seedY[SEEDBYTES])
+void sample_y(poly y[KVEC], const uint8_t seedY[SECRETSEEDBYTES])
 {
     int32_t *ybar = y[0].coeffs; /* KVEC*n contiguous */
     const size_t ntot = (size_t)KVEC * N;
@@ -1053,12 +1090,16 @@ void sample_y(poly y[KVEC], const uint8_t seedY[SEEDBYTES])
         gauss_stream *gss = (gauss_stream *)malloc((size_t)XOF_STREAMS *
                                                    sizeof(gauss_stream));
         if (gss) {
-            uint8_t *bulk =
-                gauss_bulk_setup(gss, DS_SAMPLE_Y, seedY, BULK_K_SAMPLE_Y);
+            size_t bulk_bytes = 0;
+            uint8_t *bulk = gauss_bulk_setup(gss, DS_SAMPLE_Y, seedY,
+                                             BULK_K_SAMPLE_Y, &bulk_bytes);
             if (bulk) {
                 for (t = 0; t < XOF_STREAMS; t++)
                     gauss_stream_chunk(&gss[t], ybar + (size_t)t * wy, wy);
+                shuttle_zeroize(bulk, bulk_bytes);
                 free(bulk);
+                shuttle_zeroize(
+                    gss, (size_t)XOF_STREAMS * sizeof(gauss_stream));
                 free(gss);
                 return;
             }
@@ -1072,5 +1113,6 @@ void sample_y(poly y[KVEC], const uint8_t seedY[SEEDBYTES])
         gauss_stream gs;
         gauss_stream_init(&gs, DS_SAMPLE_Y, seedY, t);
         gauss_stream_chunk(&gs, ybar + (size_t)t * wy, wy);
+        shuttle_zeroize(&gs, sizeof(gs));
     }
 }

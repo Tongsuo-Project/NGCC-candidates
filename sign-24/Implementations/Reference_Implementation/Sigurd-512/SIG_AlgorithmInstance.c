@@ -69,21 +69,51 @@ extern DRNG_ctx drng_algorithm;
 /* Initialize arithmetic helpers exactly once before API use. */
 static int ensure_instance_ready(void)
 {
+#if defined(__GNUC__) || defined(__clang__)
+    int state = __atomic_load_n(&g_instance_ready, __ATOMIC_ACQUIRE);
+    if (state == 2)
+    {
+        return 0;
+    }
+    if (state == -1)
+    {
+        return -1;
+    }
+    for (;;)
+    {
+        int expected = 0;
+        if (__atomic_compare_exchange_n(&g_instance_ready, &expected, 1, 0, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE))
+        {
+            int rc = sig_run_self_test();
+            __atomic_store_n(&g_instance_ready, (rc == 0) ? 2 : -1, __ATOMIC_RELEASE);
+            return (rc == 0) ? 0 : -1;
+        }
+        if (expected == 2)
+        {
+            return 0;
+        }
+        if (expected == -1)
+        {
+            return -1;
+        }
+    }
+#else
     if (!g_instance_ready)
     {
         if (sig_run_self_test() != 0)
         {
             return -1;
         }
-        g_instance_ready = 1;
+        g_instance_ready = 2;
     }
     return 0;
+#endif
 }
 
 /* Read random bytes from the template-provided DRNG instance. */
 static int sig_get_random_bytes(unsigned char *out, size_t len)
 {
-    return get_random_number(&drng_algorithm, out, (unsigned long long)len * 8ULL);
+    return sig_drng_bytes(out, len);
 }
 
 static void pack_u16_le(unsigned char out[2], uint16_t value)
@@ -322,6 +352,8 @@ int sig_serialize_signature(unsigned char *sn, unsigned long long *sn_len_bytes,
         pack_raw_poly(sn + offset, &outputs->G_coeffs_raw_ptr[i]);
         offset += RAW_POLY_BYTES;
     }
+    pack_u32_le(sn + offset, outputs->mask_nonce);
+    offset += MASK_NONCE_BYTES;
     for (i = 0; i < N_PRIME_LEN; ++i)
     {
         pack_raw_poly(sn + offset, &outputs->w_hat_prime_raw_ptr[i]);
@@ -346,16 +378,32 @@ int sig_serialize_signature(unsigned char *sn, unsigned long long *sn_len_bytes,
  * The Merkle proof block is variable length, so the encoded hash_count is
  * bounded by MERKLE_MAX_PROOF_HASHES before any proof bytes are copied.
  */
-int sig_deserialize_signature(const unsigned char *sn, unsigned long long sn_len_bytes, RawGF2EX *e_eval_commit, RawGF2EX *v_eval_commit, unsigned char root_hash[total_groups][HASH_DIGEST_LENGTH], RawGF2EX p_poly_interactive[SIGMA_REPETITIONS], RawGF2EX rv_out_interactive[SIGMA_REPETITIONS], RawGF2EX G_coeffs_raw[6], RawGF2EX w_hat_prime_raw[N_PRIME_LEN], unsigned char commitment_open_hashes[MERKLE_MAX_PROOF_HASHES][HASH_DIGEST_LENGTH], size_t *commitment_open_hash_count, RawGF2EX e_hat_encoded_commitment_open_output[opennum])
+int sig_deserialize_signature(const unsigned char *sn, unsigned long long sn_len_bytes, RawGF2EX *e_eval_commit, RawGF2EX *v_eval_commit, unsigned char root_hash[total_groups][HASH_DIGEST_LENGTH], RawGF2EX p_poly_interactive[SIGMA_REPETITIONS], RawGF2EX rv_out_interactive[SIGMA_REPETITIONS], RawGF2EX G_coeffs_raw[6], uint32_t *mask_nonce, RawGF2EX w_hat_prime_raw[N_PRIME_LEN], unsigned char commitment_open_hashes[MERKLE_MAX_PROOF_HASHES][HASH_DIGEST_LENGTH], size_t *commitment_open_hash_count, RawGF2EX e_hat_encoded_commitment_open_output[opennum])
 {
     size_t offset = 0;
     size_t i;
+    unsigned long long fixed_bytes;
 
-    if (sn == NULL || commitment_open_hash_count == NULL)
+    if (sn == NULL || mask_nonce == NULL || commitment_open_hash_count == NULL)
     {
         return -2;
     }
-    if (sn_len_bytes < (2ULL * RAW_POLY_BYTES) + (unsigned long long)(total_groups * HASH_DIGEST_LENGTH) + 4ULL)
+    /*
+     * Reject any input shorter than the smallest well-formed signature before
+     * reading a single field.  Every fixed-size field below is parsed
+     * unconditionally and only the variable-length commitment_open_hashes block
+     * is length checked again further down, so parsing those fixed fields out of
+     * a shorter buffer would read past the caller's allocation.
+     */
+    fixed_bytes =
+        (unsigned long long)(total_groups * HASH_DIGEST_LENGTH) +
+        (unsigned long long)(2 * RAW_POLY_BYTES) +
+        (unsigned long long)(2 * SIGMA_REPETITIONS * RAW_POLY_BYTES) +
+        (unsigned long long)(6 * RAW_POLY_BYTES) +
+        (unsigned long long)MASK_NONCE_BYTES +
+        ((unsigned long long)N_PRIME_LEN * RAW_POLY_BYTES) +
+        4ULL;
+    if (sn_len_bytes < fixed_bytes + ((unsigned long long)opennum * RAW_POLY_BYTES))
     {
         return -3;
     }
@@ -381,6 +429,8 @@ int sig_deserialize_signature(const unsigned char *sn, unsigned long long sn_len
         unpack_raw_poly(&G_coeffs_raw[i], sn + offset);
         offset += RAW_POLY_BYTES;
     }
+    *mask_nonce = unpack_u32_le(sn + offset);
+    offset += MASK_NONCE_BYTES;
     for (i = 0; i < N_PRIME_LEN; ++i)
     {
         unpack_raw_poly(&w_hat_prime_raw[i], sn + offset);
@@ -531,6 +581,7 @@ int sig_verify(unsigned char *pk, unsigned long long pk_len_bytes, unsigned char
     RawGF2EX p_poly_interactive[SIGMA_REPETITIONS];
     RawGF2EX rv_out_interactive[SIGMA_REPETITIONS];
     RawGF2EX G_coeffs_raw[6];
+    uint32_t mask_nonce = 0;
     RawGF2EX w_hat_prime_raw[N_PRIME_LEN];
     unsigned char commitment_open_hashes[MERKLE_MAX_PROOF_HASHES][HASH_DIGEST_LENGTH];
     size_t commitment_open_hash_count = 0;
@@ -565,7 +616,7 @@ int sig_verify(unsigned char *pk, unsigned long long pk_len_bytes, unsigned char
         return -7;
     }
 
-    rc = sig_deserialize_signature(sn, sn_len_bytes, &e_eval_commit, &v_eval_commit, root_hash, p_poly_interactive, rv_out_interactive, G_coeffs_raw, w_hat_prime_raw, commitment_open_hashes, &commitment_open_hash_count, e_hat_encoded_commitment_open_output);
+    rc = sig_deserialize_signature(sn, sn_len_bytes, &e_eval_commit, &v_eval_commit, root_hash, p_poly_interactive, rv_out_interactive, G_coeffs_raw, &mask_nonce, w_hat_prime_raw, commitment_open_hashes, &commitment_open_hash_count, e_hat_encoded_commitment_open_output);
     if (rc != 0)
     {
         free(ws);
@@ -588,7 +639,7 @@ int sig_verify(unsigned char *pk, unsigned long long pk_len_bytes, unsigned char
     memset(&vc_poly_challenge_raw, 0, sizeof(vc_poly_challenge_raw));
     memset(&vc_verifier_check_raw, 0, sizeof(vc_verifier_check_raw));
 
-    rc = Verifier(ws, m, (size_t)m_len_bytes, fs_commitment_input, bufs.H_hat_raw, bufs.y_hat_prime_raw, &e_eval_commit, &v_eval_commit, root_hash, p_poly_interactive, rv_out_interactive, G_coeffs_raw, w_hat_prime_raw, commitment_open_hashes, commitment_open_hash_count, e_hat_encoded_commitment_open_output, &z_commit, &delta_raw, &vc_poly_challenge_raw, &vc_verifier_check_raw);
+    rc = Verifier(ws, m, (size_t)m_len_bytes, fs_commitment_input, bufs.H_hat_raw, bufs.y_hat_prime_raw, &e_eval_commit, &v_eval_commit, root_hash, p_poly_interactive, rv_out_interactive, G_coeffs_raw, mask_nonce, w_hat_prime_raw, commitment_open_hashes, commitment_open_hash_count, e_hat_encoded_commitment_open_output, &z_commit, &delta_raw, &vc_poly_challenge_raw, &vc_verifier_check_raw);
 
     free(ws);
     free_verify_buffers(&bufs);

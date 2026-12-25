@@ -11,10 +11,10 @@
  * The interface is parameter-set-agnostic; it is switchable at MAKE TIME
  * between two backends with one macro:
  *
- *   NGCC_MODE (default, no extra -D): SM3 Hash-DRBG via the UNMODIFIABLE
- *       drng.{c,h}.  xof_ctx == DRNG_ctx.  Both xof128_* and xof256_*
- * collapse onto the SAME SM3 DRBG (SM3 cannot reach 256-bit security; the
- * 128/256 split is a placeholder for a future NGCC hash).
+ *   NGCC_MODE (default, no extra -D): scheme-owned SM3 Hash_DRBG XOF via
+ *       sm3xof.{c,h}.  xof_ctx == sm3xof_ctx.  Both xof128_* and xof256_*
+ * collapse onto the SAME SM3 XOF (the 128/256 split is preserved for API
+ * symmetry with SHA3_MODE).
  *
  *   SHA3_MODE (-DSHA3_MODE): SHAKE128 (public) / SHAKE256 (secret) via the
  *       vendored fips202.{c,h}.  xof_ctx == keccak_state.  These are TWO
@@ -71,13 +71,12 @@ typedef keccak_state xof_ctx;
 
 #else /* NGCC_MODE (default) */
 
-#    include "drng.h"
-typedef DRNG_ctx xof_ctx;
-/* OUTLEN: one SM3 compression emits 32 bytes; a request of L bytes costs
- * ceil(L/4) SM3 calls.  Both rates are 32 because the two primitives
- * collapse onto the same SM3 DRBG under NGCC_MODE. */
-#    define XOF128_RATE 32
-#    define XOF256_RATE 32
+#    include "sm3xof.h"
+typedef sm3xof_ctx xof_ctx;
+/* One SM3 compression emits 32 bytes; both rates are 32 because the two
+ * primitives collapse onto the same SM3 Hash_DRBG XOF under NGCC_MODE. */
+#    define XOF128_RATE SM3XOF_OUTLEN
+#    define XOF256_RATE SM3XOF_OUTLEN
 
 #endif
 
@@ -85,10 +84,12 @@ typedef DRNG_ctx xof_ctx;
 extern "C" {
 #endif
 
-/* ---- the four scalar primitives (bodies in symmetric.h) ---- */
+/* ---- the scalar primitives (bodies in symmetric.c) ---- */
 void xof128_init(xof_ctx *ctx, const uint8_t *seed, size_t seed_len);
 void xof128_squeeze(xof_ctx *ctx, uint8_t *out, size_t out_len);
 void xof256_init(xof_ctx *ctx, const uint8_t *seed, size_t seed_len);
+void xof256_init_parts(xof_ctx *ctx, const uint8_t *const parts[],
+                       const size_t lens[], size_t nparts);
 void xof256_squeeze(xof_ctx *ctx, uint8_t *out, size_t out_len);
 
 #ifdef __cplusplus

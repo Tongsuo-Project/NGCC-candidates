@@ -69,21 +69,51 @@ extern DRNG_ctx drng_algorithm;
 /* Initialize arithmetic helpers exactly once before API use. */
 static int ensure_instance_ready(void)
 {
+#if defined(__GNUC__) || defined(__clang__)
+    int state = __atomic_load_n(&g_instance_ready, __ATOMIC_ACQUIRE);
+    if (state == 2)
+    {
+        return 0;
+    }
+    if (state == -1)
+    {
+        return -1;
+    }
+    for (;;)
+    {
+        int expected = 0;
+        if (__atomic_compare_exchange_n(&g_instance_ready, &expected, 1, 0, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE))
+        {
+            int rc = sig_run_self_test();
+            __atomic_store_n(&g_instance_ready, (rc == 0) ? 2 : -1, __ATOMIC_RELEASE);
+            return (rc == 0) ? 0 : -1;
+        }
+        if (expected == 2)
+        {
+            return 0;
+        }
+        if (expected == -1)
+        {
+            return -1;
+        }
+    }
+#else
     if (!g_instance_ready)
     {
         if (sig_run_self_test() != 0)
         {
             return -1;
         }
-        g_instance_ready = 1;
+        g_instance_ready = 2;
     }
     return 0;
+#endif
 }
 
 /* Read random bytes from the template-provided DRNG instance. */
 static int sig_get_random_bytes(unsigned char *out, size_t len)
 {
-    return get_random_number(&drng_algorithm, out, (unsigned long long)len * 8ULL);
+    return sig_drng_bytes(out, len);
 }
 
 static void pack_u16_le(unsigned char out[2], uint16_t value)

@@ -251,12 +251,12 @@
       "bytes": 15133161
     },
     "nsm_provider/ngcc/metadata/sign-23-revision.zip": {
-      "sha256": "1730bed9684712dae7149bc7576beffc498356d003ef21ee993265054c45a542",
-      "bytes": 1907327
+      "sha256": "73b0095ee327a29fb82f900a7949368f7e0797f6bfddba0e2b25e294ad9b4dde",
+      "bytes": 2054836
     },
     "nsm_provider/ngcc/metadata/sign-24-revision.zip": {
-      "sha256": "0cd3fa6df722c4864432888da8f547b67a4ee62609ae82d5d423306f7368ab84",
-      "bytes": 9579648
+      "sha256": "0883990b4cbaa2fc44c5108a1c19b22d7e81acdf88209624924cf5d45d56fe66",
+      "bytes": 9651607
     },
     "aux_note_20260919/iccs_pkgs/SQIsign2D2.zip": {
       "sha256": "cf635de5eebbdeb7b2212e84f349da4ca878889e0a4a59b463d0c8cdfdb8eeab",
@@ -342,21 +342,29 @@
       "sha256": "e323d2dee80eebdbe8bd168980974131b92a2aa2eb64aba71895dda65ae370b9",
       "bytes": 190974
     },
-    "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz": {
-      "sha256": "45f43eaadfb263b916f988804bd7d6b803ca5000086fef828971ff0fdd6db253",
-      "bytes": 109265
+    "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz": {
+      "sha256": "8ce87b2baf8a2c86b790fd7766ed567d3a1f9d6d448dcd546d733f8bad07525c",
+      "bytes": 109238
     },
-    "ngcc_provider/ngcc/metadata/Aigis-sig+_avx2_v1.0.2.tar.gz": {
-      "sha256": "50b5d95a26cf114b0912392e2dbd9d69707f9a96b66360618302b8e48399e765",
-      "bytes": 186635
+    "ngcc_provider/ngcc/metadata/Aigis-sig+_avx2_v1.0.3.tar.gz": {
+      "sha256": "24e250a1d8812c4476f22f05afc6651fc026d3fc90ec6ad5ba9a08183da49f32",
+      "bytes": 186656
     },
-    "ngcc_provider/ngcc/metadata/Aigis-sig+_aarch64_v1.0.2.tar.gz": {
-      "sha256": "f30446aa1a2d306af186d3e7d921dab017fc87b9df91f25201566fa477ae1af9",
-      "bytes": 331439
+    "ngcc_provider/ngcc/metadata/Aigis-sig+_aarch64_v1.0.3.tar.gz": {
+      "sha256": "beb8681b35d2b13caf2e725d076a65f2e1f463ff02010c8959a8355f60930aca",
+      "bytes": 331466
     },
-    "ngcc_provider/ngcc/metadata/Aigis-sig+_neon_v1.0.2.tar.gz": {
-      "sha256": "c6c1a5f7619684a3da5cf44c7ea1b8fedaf50809de0103c379b35fdc9b1ae6e0",
-      "bytes": 245262
+    "ngcc_provider/ngcc/metadata/Aigis-sig+_neon_v1.0.3.tar.gz": {
+      "sha256": "7a521f19ad62a6cc4805109fdacd2714fbb890dedf8e833c42a23448b0e87cd3",
+      "bytes": 245818
+    },
+    "ngcc_provider/ngcc/metadata/sign-23-revision.zip": {
+      "sha256": "73b0095ee327a29fb82f900a7949368f7e0797f6bfddba0e2b25e294ad9b4dde",
+      "bytes": 2054836
+    },
+    "ngcc_provider/ngcc/metadata/sign-24-revision.zip": {
+      "sha256": "0883990b4cbaa2fc44c5108a1c19b22d7e81acdf88209624924cf5d45d56fe66",
+      "bytes": 9651607
     }
   },
   "files": {
@@ -16697,382 +16705,382 @@
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-I/.gitignore": {
       "sha256": "d7bc6061df858a43de8b69010e4897138e93895c76b93e731c4a08e4ee9a0c03",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-I/.gitignore"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-I/KAT_SIG.c": {
       "sha256": "2403e000378a375e12c57350aa8a09bba580e3bcd4ee31fdda1944929cf61dfd",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-I/KAT_SIG.c"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-I/Makefile": {
       "sha256": "b3d61821f2b62618771ba1d14aa72a48908c0374561f656cb0d8d73d44cd1527",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-I/Makefile"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-I/SIG_AlgorithmInstance.c": {
       "sha256": "3b4b7da5b1fea811cb2716aed08eb16ddb54d4301fc590057f3e4e3b442ac24b",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-I/SIG_AlgorithmInstance.c"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-I/SIG_AlgorithmInstance.h": {
       "sha256": "c96c3319ce27ae9be097f08bad0c944da2d92c42813bdc095270b8be82007e60",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-I/SIG_AlgorithmInstance.h"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-I/aigis_sig.c": {
       "sha256": "1c96aa588c2a52f213557a36db4370e3aa79bc3771ffacee17464c3c840c8f92",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-I/aigis_sig.c"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-I/api.h": {
       "sha256": "d73f5b480cfbac755d59f9969fe86f395c5ca1554836a2988f8534086ea50b15",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-I/api.h"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-I/auxfunc.c": {
       "sha256": "27446371eccf14383e5a333dfed6333ed9a2232580d0a52c1c681bc2074a8368",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-I/auxfunc.c"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-I/auxfunc.h": {
       "sha256": "39986e91d9af503eafb568b0c18e50eb9ab5fceca140ddd26924343a09284e74",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-I/auxfunc.h"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-I/cpucycles.c": {
       "sha256": "3f705cb72279641c1dfcec606ad8ac7924dc9d7c2fc912e318e763582ec7dd11",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-I/cpucycles.c"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-I/cpucycles.h": {
       "sha256": "9c03859b74a5573b30efebb6c0bc131e5fb45936ae6463e70f19b69915178161",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-I/cpucycles.h"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-I/drng.c": {
       "sha256": "0df0ac78c828bd43bf05724398fa530767d753aa7801a1d1fa5d621321ec797e",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-I/drng.c"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-I/drng.h": {
       "sha256": "d758aa7f5618bb781960fb7193b536897a09b1fdd7acca5ad8a45495d0e147a7",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-I/drng.h"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-I/fips202.c": {
       "sha256": "0ec92485b6d4bbc0f3408f47f18584f13a7533410ef88afbaa1caf3f1d236030",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-I/fips202.c"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-I/fips202.h": {
       "sha256": "6f5656f1d6f439f718693a75824d3d0c9f20e31406acaf981fa669dbb621b21e",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-I/fips202.h"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-I/hashkdf.c": {
       "sha256": "bb0362e7aac30d21e899f4d69f0cd604e73c434a96b79b79c3fd16eb730855ff",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-I/hashkdf.c"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-I/hashkdf.h": {
       "sha256": "06737c6a54be7e57bcb923c7d6a52d0a54be982440d3f414b333fa85e9ec638c",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-I/hashkdf.h"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-I/ntt.c": {
       "sha256": "0399016dc57cad8698890c199cb64fd215b629a574fe71623e689e723ac3eebc",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-I/ntt.c"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-I/ntt.h": {
       "sha256": "d6f0ecf4ba868b90ed28041f56c3de4fdb6941df10a078aaa6f03cd923c709c8",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-I/ntt.h"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-I/packing.c": {
       "sha256": "4ac9def5116effb82a83f98c4f60b62232d23c8ca096d7c72905f72e83187d83",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-I/packing.c"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-I/packing.h": {
       "sha256": "7737811d0cfd3fa43699156e741e313a8d36b497e15ca0a9ce384718265b7052",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-I/packing.h"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-I/params.h": {
       "sha256": "7b2d6dda3169c2338360f2a65a39aa80955d4f2393d13274a21b502221b44b0c",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-I/params.h"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-I/poly.c": {
       "sha256": "2aac884e9ae89ad7518c79e8b7ec79e8f687c48e915a97be1b98b29bc40ff35d",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-I/poly.c"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-I/poly.h": {
       "sha256": "d68ae63bc0c31c7747c26d657c4b8d5036cb19a31138828d654ccaa0efdcf4d0",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-I/poly.h"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-I/polyvec.c": {
       "sha256": "73a26702e901d1c82cb9dafcddbb0449e2b59376ad9d9fdf27187a391688423a",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-I/polyvec.c"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-I/polyvec.h": {
       "sha256": "818a01d857b85ae589e474d56360ea86a29fa7f48ad5c2035b315ebce264672e",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-I/polyvec.h"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-I/pspm.c": {
       "sha256": "668b58c55fcb613c03eb9f47e1881b0dc980d59459ee76dfedf12485006dbd26",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-I/pspm.c"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-I/pspm.h": {
       "sha256": "fa690e821520fad895b2b299f3da42e9d925f686dc833c22f33e209ef02ade84",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-I/pspm.h"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-I/randombytes.c": {
       "sha256": "1648e7ecb1951441c2aab5704a3b9321774810e56d7d155eb653347b64b7e6ef",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-I/randombytes.c"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-I/randombytes.h": {
       "sha256": "f19e24ca2da2263b211984018bd12d0eb7d7eea05ea91b8633062ad759b38109",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-I/randombytes.h"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-I/reduce.c": {
       "sha256": "23495e741341c3c1b13eba464804890af6fdb8b814b02bc94f16abc6e74636eb",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-I/reduce.c"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-I/reduce.h": {
       "sha256": "dba2c28c4e7e29915fc533a46c18fd63ea0aebf1a6d932e519eae221efb00842",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-I/reduce.h"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-I/rng.c": {
       "sha256": "dcc028df10baf04190784cff2af8aa4c4b7aa9c3b0e8cc28b8361cd670553418",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-I/rng.c"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-I/rounding.c": {
       "sha256": "6dcd8f093e22e4ab81b11476c7aa1192649d0c42ddd7c233f5b1c48e3718b420",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-I/rounding.c"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-I/rounding.h": {
       "sha256": "c6d6105144e9538194cbd01873c57937dce5eda7b148735fb3850a6479d0500c",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-I/rounding.h"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-I/sign.c": {
       "sha256": "a3d4d2c2f34ca9cb48591f82260316cef51eb332a77f22ec9a5304120957df8f",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-I/sign.c"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-I/speed.c": {
       "sha256": "7f72c8a3086e2f577a44ec70d89d6ac9690372f5ac31e54e1e024b0130f5d225",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-I/speed.c"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-I/speed.h": {
       "sha256": "791e85e6a4f6815bf295e2672e0f38778268ed4e1d21c45b5f6dbc389688df06",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-I/speed.h"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-II/.gitignore": {
       "sha256": "d7bc6061df858a43de8b69010e4897138e93895c76b93e731c4a08e4ee9a0c03",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-II/.gitignore"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-II/KAT_SIG.c": {
       "sha256": "2403e000378a375e12c57350aa8a09bba580e3bcd4ee31fdda1944929cf61dfd",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-II/KAT_SIG.c"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-II/Makefile": {
       "sha256": "02e546bb7ab9d5e8a278331cc3e167146bc8b2bc580ec7649a6dbe5d1ee1512f",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-II/Makefile"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-II/SIG_AlgorithmInstance.c": {
       "sha256": "3b4b7da5b1fea811cb2716aed08eb16ddb54d4301fc590057f3e4e3b442ac24b",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-II/SIG_AlgorithmInstance.c"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-II/SIG_AlgorithmInstance.h": {
       "sha256": "c96c3319ce27ae9be097f08bad0c944da2d92c42813bdc095270b8be82007e60",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-II/SIG_AlgorithmInstance.h"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-II/aigis_sig.c": {
       "sha256": "1c96aa588c2a52f213557a36db4370e3aa79bc3771ffacee17464c3c840c8f92",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-II/aigis_sig.c"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-II/api.h": {
       "sha256": "d73f5b480cfbac755d59f9969fe86f395c5ca1554836a2988f8534086ea50b15",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-II/api.h"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-II/auxfunc.c": {
       "sha256": "27446371eccf14383e5a333dfed6333ed9a2232580d0a52c1c681bc2074a8368",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-II/auxfunc.c"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-II/auxfunc.h": {
       "sha256": "39986e91d9af503eafb568b0c18e50eb9ab5fceca140ddd26924343a09284e74",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-II/auxfunc.h"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-II/cpucycles.c": {
       "sha256": "3f705cb72279641c1dfcec606ad8ac7924dc9d7c2fc912e318e763582ec7dd11",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-II/cpucycles.c"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-II/cpucycles.h": {
       "sha256": "9c03859b74a5573b30efebb6c0bc131e5fb45936ae6463e70f19b69915178161",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-II/cpucycles.h"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-II/drng.c": {
       "sha256": "0df0ac78c828bd43bf05724398fa530767d753aa7801a1d1fa5d621321ec797e",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-II/drng.c"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-II/drng.h": {
       "sha256": "d758aa7f5618bb781960fb7193b536897a09b1fdd7acca5ad8a45495d0e147a7",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-II/drng.h"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-II/fips202.c": {
       "sha256": "0ec92485b6d4bbc0f3408f47f18584f13a7533410ef88afbaa1caf3f1d236030",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-II/fips202.c"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-II/fips202.h": {
       "sha256": "6f5656f1d6f439f718693a75824d3d0c9f20e31406acaf981fa669dbb621b21e",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-II/fips202.h"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-II/hashkdf.c": {
       "sha256": "bb0362e7aac30d21e899f4d69f0cd604e73c434a96b79b79c3fd16eb730855ff",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-II/hashkdf.c"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-II/hashkdf.h": {
       "sha256": "06737c6a54be7e57bcb923c7d6a52d0a54be982440d3f414b333fa85e9ec638c",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-II/hashkdf.h"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-II/ntt.c": {
       "sha256": "0399016dc57cad8698890c199cb64fd215b629a574fe71623e689e723ac3eebc",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-II/ntt.c"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-II/ntt.h": {
       "sha256": "d6f0ecf4ba868b90ed28041f56c3de4fdb6941df10a078aaa6f03cd923c709c8",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-II/ntt.h"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-II/packing.c": {
       "sha256": "4ac9def5116effb82a83f98c4f60b62232d23c8ca096d7c72905f72e83187d83",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-II/packing.c"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-II/packing.h": {
       "sha256": "7737811d0cfd3fa43699156e741e313a8d36b497e15ca0a9ce384718265b7052",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-II/packing.h"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-II/params.h": {
       "sha256": "7b2d6dda3169c2338360f2a65a39aa80955d4f2393d13274a21b502221b44b0c",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-II/params.h"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-II/poly.c": {
       "sha256": "2aac884e9ae89ad7518c79e8b7ec79e8f687c48e915a97be1b98b29bc40ff35d",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-II/poly.c"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-II/poly.h": {
       "sha256": "d68ae63bc0c31c7747c26d657c4b8d5036cb19a31138828d654ccaa0efdcf4d0",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-II/poly.h"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-II/polyvec.c": {
       "sha256": "73a26702e901d1c82cb9dafcddbb0449e2b59376ad9d9fdf27187a391688423a",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-II/polyvec.c"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-II/polyvec.h": {
       "sha256": "818a01d857b85ae589e474d56360ea86a29fa7f48ad5c2035b315ebce264672e",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-II/polyvec.h"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-II/pspm.c": {
       "sha256": "668b58c55fcb613c03eb9f47e1881b0dc980d59459ee76dfedf12485006dbd26",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-II/pspm.c"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-II/pspm.h": {
       "sha256": "fa690e821520fad895b2b299f3da42e9d925f686dc833c22f33e209ef02ade84",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-II/pspm.h"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-II/randombytes.c": {
       "sha256": "1648e7ecb1951441c2aab5704a3b9321774810e56d7d155eb653347b64b7e6ef",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-II/randombytes.c"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-II/randombytes.h": {
       "sha256": "f19e24ca2da2263b211984018bd12d0eb7d7eea05ea91b8633062ad759b38109",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-II/randombytes.h"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-II/reduce.c": {
       "sha256": "23495e741341c3c1b13eba464804890af6fdb8b814b02bc94f16abc6e74636eb",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-II/reduce.c"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-II/reduce.h": {
       "sha256": "dba2c28c4e7e29915fc533a46c18fd63ea0aebf1a6d932e519eae221efb00842",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-II/reduce.h"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-II/rng.c": {
       "sha256": "dcc028df10baf04190784cff2af8aa4c4b7aa9c3b0e8cc28b8361cd670553418",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-II/rng.c"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-II/rounding.c": {
       "sha256": "6dcd8f093e22e4ab81b11476c7aa1192649d0c42ddd7c233f5b1c48e3718b420",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-II/rounding.c"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-II/rounding.h": {
       "sha256": "c6d6105144e9538194cbd01873c57937dce5eda7b148735fb3850a6479d0500c",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-II/rounding.h"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-II/sign.c": {
       "sha256": "a3d4d2c2f34ca9cb48591f82260316cef51eb332a77f22ec9a5304120957df8f",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-II/sign.c"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-II/speed.c": {
       "sha256": "7f72c8a3086e2f577a44ec70d89d6ac9690372f5ac31e54e1e024b0130f5d225",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-II/speed.c"
     },
     "sign-01/Implementations/Implementations/Reference_Implementation/Aigis-Sig+-II/speed.h": {
       "sha256": "791e85e6a4f6815bf295e2672e0f38778268ed4e1d21c45b5f6dbc389688df06",
-      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
+      "archive": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
       "member": "Reference_Implementation/Aigis-Sig+-II/speed.h"
     },
     "sign-02/Implementations/Reference_Implementation/BiT-128/KAT_SIG.c": {
@@ -34978,967 +34986,967 @@
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/fips202.h": {
       "sha256": "9f60f715eb0f862bd90428ff16da73993cd0ebb1bd540f82e729f4371cddd9ff",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/fips202.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/fips202.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/sampler_u.c": {
       "sha256": "e68d8001104635edfe2c9231238b031cd16606f4ec00582332cc84033676e6e5",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/sampler_u.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/sampler_u.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/poly.c": {
       "sha256": "dd1cdefc2e3a1625643cba1a2af33e4997b2b12f8d0ef9d0d74722904f051786",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/poly.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/poly.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/params.h": {
-      "sha256": "6e56f8fbe3938df020fa0c44c0c03c2cff036e671655e192112bd7c85d07f3bb",
+      "sha256": "3768e2800a3e54e92afe85fdc00e339fb7beae8aa39d4594bdbeff84d897db02",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/params.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/params.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/polyvec.h": {
-      "sha256": "8eeab473c7d0fe8d2e8ff43914b86d7cb21842d1cd1d14b51c4f799bf039c5d1",
+      "sha256": "36209a83361a118532a8442f35b33cb596f986ddb3393f37235b3595044ae31f",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/polyvec.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/polyvec.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/drng.h": {
       "sha256": "d758aa7f5618bb781960fb7193b536897a09b1fdd7acca5ad8a45495d0e147a7",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/drng.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/drng.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/config.h": {
       "sha256": "3cf3f6d314faa4ccbd54cd32a84c9c39106c23cb63a46c92353ceb2f752359d7",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/config.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/config.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/sampler.h": {
       "sha256": "f9ba16f2b7073fd0dca14a0b1ab785ce1323a1e8a90d33df478d1a4e094430cc",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/sampler.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/sampler.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/irs.h": {
       "sha256": "4cddf8c2ee1537d066c85a62daa280abed0a42c5a77885b786e9f79206e834a3",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/irs.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/irs.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/approx_log.c": {
       "sha256": "163a007f7d3ca93235ba7eb1705c542cbc711ceb9a07698bee7fddffa112c3ae",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/approx_log.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/approx_log.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/rounding.c": {
-      "sha256": "d29bf40b8c99ed8b02d44b3d2ab1be941f13d3f0f48f4dea56a16ec597d20c16",
+      "sha256": "c150eea24064507028792bb0d7c16f15deca6d10ebafaf56966fb643a83a1af0",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/rounding.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/rounding.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/reduce.c": {
       "sha256": "11e5096e523bc0accb89bba1ad1b4fcf9c6af572f24334bc587e7324c7ed98b8",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/reduce.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/reduce.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/xof.h": {
-      "sha256": "3eb8ab13ea3b8490e0f0ea9b12fb472b5558646aa51502f36f3bbaf53ee21b5e",
+      "sha256": "e6d88ceb9c4cb9880567a99ad3f38484bb0a5c9492b67e665cd6acbbe2d75e44",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/xof.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/xof.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/rans.h": {
       "sha256": "adb82d6ea425d0b0e90f69f43e4970e5ad944d2fef4ba555e895ac69e6b75017",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/rans.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/rans.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/auxfunc.h": {
       "sha256": "39986e91d9af503eafb568b0c18e50eb9ab5fceca140ddd26924343a09284e74",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/auxfunc.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/auxfunc.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/poly_ntt.h": {
       "sha256": "cb597a2b1f05625b7ba342dd85bfd6593b25342a584b5ae46c02667e2eb0139e",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/poly_ntt.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/poly_ntt.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/KAT_SIG.c": {
       "sha256": "2403e000378a375e12c57350aa8a09bba580e3bcd4ee31fdda1944929cf61dfd",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/KAT_SIG.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/KAT_SIG.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/SIG_AlgorithmInstance.c": {
-      "sha256": "e2f2284a84d00dada7be50d86faa35774dc94441b1d34fb607bb19f4de486d9b",
+      "sha256": "29b7a975fb41c6f24671a113c541137223b9b589434d4b9c8e14b43cf141057c",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/SIG_AlgorithmInstance.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/SIG_AlgorithmInstance.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/approx_exp.c": {
       "sha256": "4e62de80b6357c150502fa9228130f6c5400c91290b8e66b8bc3f7a8ad0a5a47",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/approx_exp.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/approx_exp.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/packing.h": {
       "sha256": "a365a50161c631bba0488c270300f53cbabfe98b57b40a3db0edf61e607bc044",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/packing.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/packing.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/namespace.h": {
-      "sha256": "18b59fb8eeb033eadef85a7bf8d72cc540952f8048b33a01fb0eb936ff36293d",
+      "sha256": "9041235e37b1406846cd605cfd21928acdb5b4797107b66c99e99eb162bdb199",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/namespace.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/namespace.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/sign.c": {
-      "sha256": "56c43459f1cab705b7de92fa223d0e387bb8870a502f9d13eecb1803caa948e6",
+      "sha256": "0e1fed5554ddf8190da22cb32245d0306da8e75141c524ddd9860002d7962cc6",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/sign.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/sign.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/symmetric.h": {
-      "sha256": "0bd46edcf2ec78c85faa38c84a993f7d95767d79e46b90b43dfe8e618b5f0bf5",
+      "sha256": "d4830202855dd7b027f0c27890689fe83ae4a3130877cdc9dfabb637dae587cf",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/symmetric.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/symmetric.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/api.h": {
       "sha256": "a213741c00e5da50f1001a2f4dc606d4f3ec2e1b7b9247f9dbe0608e29f84ba4",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/api.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/api.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/sampler_u.h": {
       "sha256": "3cf49ff3ef4555f1c3aa41e0bbb0e4594a7c1be9a287e17ff8ea2b62f6c71dcd",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/sampler_u.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/sampler_u.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/fips202.c": {
       "sha256": "b8a2b3ef8b3e0cbd595d31ca6a025c10fe51a71f2ce1ade70820edac6042d9c4",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/fips202.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/fips202.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/approx_log.h": {
-      "sha256": "0e1b8b063ae82e6949d0ac39b26b68783350359e1f3093122319f16bbc1a9f59",
+      "sha256": "b6d9869cb02313bc2b5badd6ae20e6222da01207a9e2ad37c0c4766bc03750ae",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/approx_log.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/approx_log.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/irs.c": {
-      "sha256": "d51946a8afe1a6a893bdc974305e396495f7bead843f4ef772af77ee103c4871",
+      "sha256": "3654248e353630a5f197aba0021c050f484929f212806d0fa041b0aa7483f2aa",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/irs.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/irs.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/sampler.c": {
       "sha256": "9b2b08592a5b7ef82ba634755fff37dd16d19860441d24578e9ea5339174bcb3",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/sampler.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/sampler.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/reduce.h": {
-      "sha256": "63c4594e172356ac119d05a348e4443dd58ece0b14dac6051258b526f7c70f08",
+      "sha256": "68769f8084237e0638baff2fd075a09f3d311f0d67d16ba37b66aff83f0f4161",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/reduce.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/reduce.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/rounding.h": {
       "sha256": "93e67ddcd5ef5a26be0ddda17cebc8ce9886cfee0b24d85d56075c33b3d35642",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/rounding.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/rounding.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/drng.c": {
       "sha256": "0df0ac78c828bd43bf05724398fa530767d753aa7801a1d1fa5d621321ec797e",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/drng.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/drng.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/polyvec.c": {
-      "sha256": "25d65cd6a887b3aeed53c7bfd18176b6b72afc70827a8b348ae2d70b625e2dc0",
+      "sha256": "9a707c1725fa3b090763b681476c0d6124ca2cdd6dac5ecf7ec610bcb2c00a69",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/polyvec.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/polyvec.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/poly.h": {
       "sha256": "2c73935b4c88cf73951a1c4f17114f740df6153986a1689278cddac4c3d4e0f6",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/poly.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/poly.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/poly_ntt.c": {
-      "sha256": "f48d2bb1b31175732cb218164b8fc252c4156df822cc5c7a8fe060e3ced94a5d",
+      "sha256": "0737a1d603a3ca07aa50c0c7ea4c9ae39a0ca48f1227a56ce2b7c8142921d54c",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/poly_ntt.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/poly_ntt.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/rans.c": {
-      "sha256": "bbea045a5c2ffbd20e1efb7d1e28bb4c0b1c717e70f7c0741e6157e663c9d792",
+      "sha256": "92b0f828809ae77b7c606ed24fccbb1ecc399c49ea4a97e948f5cb4dc0633c65",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/rans.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/rans.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/auxfunc.c": {
       "sha256": "27446371eccf14383e5a333dfed6333ed9a2232580d0a52c1c681bc2074a8368",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/auxfunc.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/auxfunc.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/symmetric.c": {
-      "sha256": "35e72c9d38ca3cc5df07a1090f6b9e5f06aad18be9e08618d04e3c59ab419b61",
+      "sha256": "447fdbae9f1abe6f69899ebb5073481ec5eaa957f707d3a87b60cd9903c82afb",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/symmetric.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/symmetric.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/sign.h": {
       "sha256": "c4b2fe51465319235f3f1ee991dc878c442bdbda43e3a980122db637a2278fa7",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/sign.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/sign.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/approx_exp.h": {
       "sha256": "9d270abb59d4fcb0d835d0cb585c5bde37deb4bfe7b42f81f9299c7065afef23",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/approx_exp.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/approx_exp.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/SIG_AlgorithmInstance.h": {
       "sha256": "3332e100f237fc349f909f24416b98659b9d769e43c80b6fac98ad40905ac938",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/SIG_AlgorithmInstance.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/SIG_AlgorithmInstance.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/packing.c": {
-      "sha256": "e9016db6df472d7d72835d089250190981ab38b09776a0bc430e0dc2361c105b",
+      "sha256": "5a5eae832dd9f0302246f4ff4fc4b0490a25d0f6e939ee590ef9fb16a388d1e1",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/packing.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/packing.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/test/mem_worker.c": {
       "sha256": "d81268488e5b484eec416edf455004da93dad25b78f54b5657628f52a10a0f55",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/test/mem_worker.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/test/mem_worker.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/test/cpucycles.c": {
       "sha256": "1fe3e115207bd320f15d28aba1bc1a19e9a953636e46f811d8b6ecf81c13e8da",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/test/cpucycles.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/test/cpucycles.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/test/test_rounding.c": {
       "sha256": "3231b2b14070ed159f176992c5934cb75b403637a86372d00605f4fde985f071",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/test/test_rounding.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/test/test_rounding.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/test/test_sampler.c": {
       "sha256": "fd7c8efb12aad061cadee36ba0c366d3dd6b285800e19bb931bc73ecd9800c3e",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/test/test_sampler.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/test/test_sampler.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/test/test_samplers.c": {
-      "sha256": "bbcdd14840a6dd4fe5ad5e8795b66f7cae55c1935500e2449d7a88f74d0e4944",
+      "sha256": "270479ecfd2a1d242fac81fff261f7524f6c53dfc88215b6c34c531da0a10a8a",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/test/test_samplers.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/test/test_samplers.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/test/test_ntt.c": {
       "sha256": "7aad431990c4fbb9e78bee2104a88e9792579d2e1efa2b82818ec7176129363e",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/test/test_ntt.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/test/test_ntt.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/test/test_sign.c": {
-      "sha256": "22a778c6bd01d41dfa931ada3a758e3431b6c5a04140c839fc7263cf4ae90344",
+      "sha256": "6bd691919ccd79e7abb22393ba8bb1d824e9cdba2747c37f030fb9888ded7cb9",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/test/test_sign.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/test/test_sign.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/test/prof.c": {
       "sha256": "f5ac520b4a3b835b0e7eba99b749949997c952c43f84b558db3164c2408f7dc5",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/test/prof.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/test/prof.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/test/t_params.c": {
-      "sha256": "1020c3411074948e26271492de17903a3805c4591802ecefcac874cebd926e26",
+      "sha256": "42aae4bec592ca0362efb8da27112ef2dc4f6e92a9e82a18b9022d835b6290e0",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/test/t_params.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/test/t_params.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/test/speed_sign.c": {
       "sha256": "2264e4c1f58f358987e56523a1257c7c0eeb1cc75466b57509f72db00cafd97c",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/test/speed_sign.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/test/speed_sign.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/test/speed_profile.c": {
       "sha256": "c1af8586d9aaa6e4b3bec347ea455ba1e9f9765bd6d596012088031e0fe58dc4",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/test/speed_profile.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/test/speed_profile.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/test/measure_jk.c": {
-      "sha256": "c9c3f34c7f5efcc29c94d353b31858c19d3badf5b0461d39d4dadb33c236d82f",
+      "sha256": "ab8e524f136ce15d041554f7401ae5d559e90833926136ba37fb21e05989ec53",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/test/measure_jk.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/test/measure_jk.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/test/cpucycles.h": {
       "sha256": "4112c6d9d179be377b42f03afabe54d2fcf65335f7bfdffc9e4bb659f48fa61d",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/test/cpucycles.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/test/cpucycles.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/test/test_irs.c": {
-      "sha256": "79d412eb57ff778228e5d425ec35ba1981dc46ec953292546df471d36c4fd804",
+      "sha256": "c40230c7fd597b997efa6fae08bec2eeb28e99756d5eb923ee47eaab378f6ab0",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/test/test_irs.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/test/test_irs.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/test/test_rans.c": {
-      "sha256": "6ecabccb83987af653a94f33a767a66bd2f14ce2703c4c2ce8649c5173aa0d64",
+      "sha256": "a1b0d14193d684a04fa5200529707e8eb16b3b8d750251b25412db580f2edcf7",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/test/test_rans.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/test/test_rans.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/test/test_kat.c": {
       "sha256": "cfd1825682bbae51bd72b9eb24c1947b47c4e7d4454e02c5c812af863b10dce2",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/test/test_kat.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/test/test_kat.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/test/test_pack.c": {
       "sha256": "37298ffada8b668adf9d6e3d80c225db6ea7b27d9853f1e3280df2b6430f58d9",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/test/test_pack.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/test/test_pack.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/test/t_reduce.c": {
       "sha256": "80a6cb577bd4d121b3e253bc4ab8889d34a44343e851121248cba59a51fc9336",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/test/t_reduce.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/test/t_reduce.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/test/test_approx.c": {
       "sha256": "123f48a275d3f0342b6f3557715cccc38a099180bf37e98b8605818fc5cef94f",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/test/test_approx.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/test/test_approx.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/test/prof.h": {
       "sha256": "6f173f390a54f0f07f8dc3a86323cc63810158e2d704e954181dd492dff516c4",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/test/prof.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/test/prof.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/test/test_xof.c": {
-      "sha256": "a6d9ea5c28cb68aba8219abb89d539ef30bf457106667eb80bfc3beca7f6c986",
+      "sha256": "5e17cf8596bf54651e70f7dc28189007b2c738858d2ba0477290ed2d06dae5f6",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/test/test_xof.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/test/test_xof.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/explore/cpucycles.c": {
       "sha256": "d1339112d7af233bfc1a0bce1000438216afb24a956243dd427b483b4c527117",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/explore/cpucycles.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/explore/cpucycles.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/explore/speed_approx_exp_batch.c": {
       "sha256": "bbf5cf51ca0730d1e70974f729f382051ff972ae349dad615c2aa61084aeeee3",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/explore/speed_approx_exp_batch.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/explore/speed_approx_exp_batch.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/explore/cpucycles.h": {
       "sha256": "4112c6d9d179be377b42f03afabe54d2fcf65335f7bfdffc9e4bb659f48fa61d",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/explore/cpucycles.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/explore/cpucycles.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/explore/approx_exp_schemes.h": {
       "sha256": "6ca6c71aebc86e14a06fdbaf77ffd16ff7b2578d060c327eb0f79ce6632fa863",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/explore/approx_exp_schemes.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/explore/approx_exp_schemes.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/explore/speed_approx_log.c": {
       "sha256": "fdcfa6a10606472133265cbb5ee365b35d6ea4330f6f0a15bb33dd627bbcf946",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/explore/speed_approx_log.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/explore/speed_approx_log.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/explore/approx_log_schemes.h": {
       "sha256": "f5fdc4ce44ee2af6a82ce3937aa755099ed32a9f6b63680aa3ef5da04f2609a1",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/explore/approx_log_schemes.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/explore/approx_log_schemes.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/explore/speed_approx_log_batch.c": {
       "sha256": "f01111f6812d91d6c44e55fd1f99a399811e35b8cc4e8f9d2283d330cca42c04",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/explore/speed_approx_log_batch.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/explore/speed_approx_log_batch.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/ntt/q15361n256/ntt_ref.c": {
-      "sha256": "5fac3d4868e6b8c0ae3e8b403e1dc1abc94cc24f970b9362d7d164fc2b44c2ba",
+      "sha256": "55f3d9cd6525571596fc0a7fd7ded87521716df6d4449a7d8c19b6e18e5bbd00",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/ntt/q15361n256/ntt_ref.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/ntt/q15361n256/ntt_ref.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/ntt/q15361n256/ntt_ref.h": {
-      "sha256": "d8279b37788b8b3dddd1d485e334ee1db583e18d622f115ba0046b46091319a9",
+      "sha256": "5651abd54d903a6ed058f740c10fe3da58d14d0c658dccea78f9bcabbeaea0ab",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/ntt/q15361n256/ntt_ref.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/ntt/q15361n256/ntt_ref.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/ntt/q59393n1024/ntt_ref.c": {
-      "sha256": "463844eda2baecb9e91b27faa7d71ad9840851d46994a5ef558106034e4b798a",
+      "sha256": "781f9e48245ce31df87cd830f2c5c7723fdb75ac7bd1ad306e14cce5c449bc90",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/ntt/q59393n1024/ntt_ref.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/ntt/q59393n1024/ntt_ref.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/ntt/q59393n1024/ntt_ref.h": {
-      "sha256": "9c3421fe5b9bd81da1fe3a1fe7c192a6df8b2b9f9c11aa1081a3266443954de8",
+      "sha256": "90bcb35b61a3f35157a9eb570febc413a62a38f8b296abd6dffef1de5a168396",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/ntt/q59393n1024/ntt_ref.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/ntt/q59393n1024/ntt_ref.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/ntt/q61441n512/ntt_ref.c": {
-      "sha256": "9024966a0ad35e40f4ab1c6e6a177379d8e252d4f34f504087c925bc450d0549",
+      "sha256": "1587d3e240696de9b36ccd22e5079a8eadd6e391c60aa36599d8d8df0dccca3f",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/ntt/q61441n512/ntt_ref.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/ntt/q61441n512/ntt_ref.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-128/ntt/q61441n512/ntt_ref.h": {
-      "sha256": "afd498a0416bd46a4640ad2a83519e866047efb67a6184fea1443c4db78f8a0f",
+      "sha256": "bbbbf31d08a555a5ca21a5f73383d11fc0d9df108687682bea97769579ec0eb9",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/ntt/q61441n512/ntt_ref.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/ntt/q61441n512/ntt_ref.h"
     },
     "sign-23/author-tools/rcdt_tables.h": {
       "sha256": "fe04f76ab7fcdb8f8797def7ec6726c87fec506ccebca3224df78ef83e32a288",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/tools/rcdt_tables.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/tools/rcdt_tables.h"
     },
     "sign-23/author-tools/approx_exp_poly.h": {
       "sha256": "16ee59452980e59cb942ee501706677565654d16d80c48ea6e01e1d21fe2bdb1",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/tools/approx_exp_poly.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/tools/approx_exp_poly.h"
     },
     "sign-23/author-tools/rounding_consts.h": {
       "sha256": "33306e475133325ffdf4a8d62679c77d01b4f90e10bea4e802e763c25063582f",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/tools/rounding_consts.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/tools/rounding_consts.h"
     },
     "sign-23/author-tools/verify_approx_exp_poly.c": {
       "sha256": "b4461ac1b0ea5b748ec4ef5b1e13478c202a521be7940155b7e6a939269a5fa4",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/tools/verify_approx_exp_poly.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/tools/verify_approx_exp_poly.c"
     },
     "sign-23/author-tools/verify_approx_log_poly.c": {
       "sha256": "0fbf013ca615cc4118e5ab64bd9d1707996135517a48a579ece71b814d9f9913",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/tools/verify_approx_log_poly.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/tools/verify_approx_log_poly.c"
     },
     "sign-23/author-tools/approx_log_poly.h": {
       "sha256": "0f8a0950b9dd6d220cdc8bf447570195ec43bf042ab9f98fba43fbd3f3aa9c03",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/tools/approx_log_poly.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/tools/approx_log_poly.h"
     },
     "sign-23/author-tools/pyref/rans_oracle.c": {
       "sha256": "e3f1a98e21ed3f1b4e7d99aaa1d3188e90b0eebbf6738f75564ea4700d9103a3",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/tools/pyref/rans_oracle.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/tools/pyref/rans_oracle.c"
     },
     "sign-23/author-tools/pyref/m4_dump.c": {
-      "sha256": "87b8a1990eb0abf3e2c1dc437158c3c7d9e2bf3aded1a86b8b8b6c743ae48c01",
+      "sha256": "b44ef38c82e5ee23ab3b8c056db4ca831102205c951926efc94e51c88e2d24ff",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/tools/pyref/m4_dump.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/tools/pyref/m4_dump.c"
     },
     "sign-23/author-tools/pyref/xcheck_dump.c": {
-      "sha256": "1294ccf4a4528c5b9279957757817481fdecb312192874492ecd0828de980255",
+      "sha256": "a24a4962e4d1cd70dddc7f0ce2971c28a619c94268534f43a1e3ace0d54caa0f",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/tools/pyref/xcheck_dump.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/tools/pyref/xcheck_dump.c"
     },
     "sign-23/author-tools/pyref/sampler_oracle.c": {
       "sha256": "56d6b82645be1beb78ac509c6bd6844ebe95c99d74fa0a6b6bf7de3b04e44608",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/tools/pyref/sampler_oracle.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/tools/pyref/sampler_oracle.c"
     },
     "sign-23/author-tools/pyref/sign_dump.c": {
-      "sha256": "c38f83e1c0a12cf8b2608b0deb704308fcc2c36d415f8609dae08b14a2afab3f",
+      "sha256": "6855dd7ca432e8ae51b9edfb7a01da2b439325f1a666a7d989ebd04a1ca7dd7e",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/tools/pyref/sign_dump.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/tools/pyref/sign_dump.c"
     },
     "sign-23/author-tools/dudect/timecop_smoke.c": {
-      "sha256": "39a32a4075937feefe55d66d8cad157853c2a76c19c6107683b3b36f94438f8b",
+      "sha256": "100dc277a4cbe82d5e350af516ac4a12e4c2bf81c5278fa2602a1b0a9a4c7eed",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/tools/dudect/timecop_smoke.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/tools/dudect/timecop_smoke.c"
     },
     "sign-23/author-tools/dudect/dudect.h": {
       "sha256": "9259fe0ae0492f83276473f5846d0dc7a7c23ec21c22c3b1c8df0ccb578483be",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/tools/dudect/dudect.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/tools/dudect/dudect.h"
     },
     "sign-23/author-tools/dudect/dudect_sign.c": {
-      "sha256": "88f4ce1e663e658c0acf6fa74390a17e800640acba3d346d81796ed488279d69",
+      "sha256": "5b6daef9e3a6f781b096a6950e79059895cc7418e020ee8efa19511cdd5521b8",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/tools/dudect/dudect_sign.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/tools/dudect/dudect_sign.c"
     },
     "sign-23/author-tools/dudect/dudect_components.c": {
       "sha256": "721547ef77ee35d13ebec0952ea4874221e91c2b40cf61fd32fffac1775c502d",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/tools/dudect/dudect_components.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/tools/dudect/dudect_components.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/fips202.h": {
       "sha256": "9f60f715eb0f862bd90428ff16da73993cd0ebb1bd540f82e729f4371cddd9ff",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/fips202.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/fips202.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/sampler_u.c": {
       "sha256": "e68d8001104635edfe2c9231238b031cd16606f4ec00582332cc84033676e6e5",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/sampler_u.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/sampler_u.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/poly.c": {
       "sha256": "dd1cdefc2e3a1625643cba1a2af33e4997b2b12f8d0ef9d0d74722904f051786",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/poly.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/poly.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/params.h": {
-      "sha256": "6e56f8fbe3938df020fa0c44c0c03c2cff036e671655e192112bd7c85d07f3bb",
+      "sha256": "3768e2800a3e54e92afe85fdc00e339fb7beae8aa39d4594bdbeff84d897db02",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/params.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/params.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/polyvec.h": {
-      "sha256": "8eeab473c7d0fe8d2e8ff43914b86d7cb21842d1cd1d14b51c4f799bf039c5d1",
+      "sha256": "36209a83361a118532a8442f35b33cb596f986ddb3393f37235b3595044ae31f",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/polyvec.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/polyvec.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/drng.h": {
       "sha256": "d758aa7f5618bb781960fb7193b536897a09b1fdd7acca5ad8a45495d0e147a7",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/drng.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/drng.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/config.h": {
       "sha256": "3cf3f6d314faa4ccbd54cd32a84c9c39106c23cb63a46c92353ceb2f752359d7",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/config.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/config.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/sampler.h": {
       "sha256": "f9ba16f2b7073fd0dca14a0b1ab785ce1323a1e8a90d33df478d1a4e094430cc",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/sampler.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/sampler.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/irs.h": {
       "sha256": "4cddf8c2ee1537d066c85a62daa280abed0a42c5a77885b786e9f79206e834a3",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/irs.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/irs.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/approx_log.c": {
       "sha256": "163a007f7d3ca93235ba7eb1705c542cbc711ceb9a07698bee7fddffa112c3ae",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/approx_log.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/approx_log.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/rounding.c": {
-      "sha256": "d29bf40b8c99ed8b02d44b3d2ab1be941f13d3f0f48f4dea56a16ec597d20c16",
+      "sha256": "c150eea24064507028792bb0d7c16f15deca6d10ebafaf56966fb643a83a1af0",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/rounding.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/rounding.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/reduce.c": {
       "sha256": "11e5096e523bc0accb89bba1ad1b4fcf9c6af572f24334bc587e7324c7ed98b8",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/reduce.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/reduce.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/xof.h": {
-      "sha256": "3eb8ab13ea3b8490e0f0ea9b12fb472b5558646aa51502f36f3bbaf53ee21b5e",
+      "sha256": "e6d88ceb9c4cb9880567a99ad3f38484bb0a5c9492b67e665cd6acbbe2d75e44",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/xof.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/xof.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/rans.h": {
       "sha256": "adb82d6ea425d0b0e90f69f43e4970e5ad944d2fef4ba555e895ac69e6b75017",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/rans.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/rans.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/auxfunc.h": {
       "sha256": "39986e91d9af503eafb568b0c18e50eb9ab5fceca140ddd26924343a09284e74",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/auxfunc.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/auxfunc.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/poly_ntt.h": {
       "sha256": "cb597a2b1f05625b7ba342dd85bfd6593b25342a584b5ae46c02667e2eb0139e",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/poly_ntt.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/poly_ntt.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/KAT_SIG.c": {
       "sha256": "2403e000378a375e12c57350aa8a09bba580e3bcd4ee31fdda1944929cf61dfd",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/KAT_SIG.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/KAT_SIG.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/SIG_AlgorithmInstance.c": {
-      "sha256": "e2f2284a84d00dada7be50d86faa35774dc94441b1d34fb607bb19f4de486d9b",
+      "sha256": "29b7a975fb41c6f24671a113c541137223b9b589434d4b9c8e14b43cf141057c",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/SIG_AlgorithmInstance.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/SIG_AlgorithmInstance.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/approx_exp.c": {
       "sha256": "4e62de80b6357c150502fa9228130f6c5400c91290b8e66b8bc3f7a8ad0a5a47",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/approx_exp.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/approx_exp.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/packing.h": {
       "sha256": "a365a50161c631bba0488c270300f53cbabfe98b57b40a3db0edf61e607bc044",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/packing.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/packing.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/namespace.h": {
-      "sha256": "18b59fb8eeb033eadef85a7bf8d72cc540952f8048b33a01fb0eb936ff36293d",
+      "sha256": "9041235e37b1406846cd605cfd21928acdb5b4797107b66c99e99eb162bdb199",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/namespace.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/namespace.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/sign.c": {
-      "sha256": "56c43459f1cab705b7de92fa223d0e387bb8870a502f9d13eecb1803caa948e6",
+      "sha256": "0e1fed5554ddf8190da22cb32245d0306da8e75141c524ddd9860002d7962cc6",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/sign.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/sign.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/symmetric.h": {
-      "sha256": "0bd46edcf2ec78c85faa38c84a993f7d95767d79e46b90b43dfe8e618b5f0bf5",
+      "sha256": "d4830202855dd7b027f0c27890689fe83ae4a3130877cdc9dfabb637dae587cf",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/symmetric.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/symmetric.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/api.h": {
       "sha256": "a213741c00e5da50f1001a2f4dc606d4f3ec2e1b7b9247f9dbe0608e29f84ba4",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/api.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/api.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/sampler_u.h": {
       "sha256": "3cf49ff3ef4555f1c3aa41e0bbb0e4594a7c1be9a287e17ff8ea2b62f6c71dcd",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/sampler_u.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/sampler_u.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/fips202.c": {
       "sha256": "b8a2b3ef8b3e0cbd595d31ca6a025c10fe51a71f2ce1ade70820edac6042d9c4",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/fips202.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/fips202.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/approx_log.h": {
-      "sha256": "0e1b8b063ae82e6949d0ac39b26b68783350359e1f3093122319f16bbc1a9f59",
+      "sha256": "b6d9869cb02313bc2b5badd6ae20e6222da01207a9e2ad37c0c4766bc03750ae",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/approx_log.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/approx_log.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/irs.c": {
-      "sha256": "d51946a8afe1a6a893bdc974305e396495f7bead843f4ef772af77ee103c4871",
+      "sha256": "3654248e353630a5f197aba0021c050f484929f212806d0fa041b0aa7483f2aa",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/irs.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/irs.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/sampler.c": {
       "sha256": "9b2b08592a5b7ef82ba634755fff37dd16d19860441d24578e9ea5339174bcb3",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/sampler.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/sampler.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/reduce.h": {
-      "sha256": "63c4594e172356ac119d05a348e4443dd58ece0b14dac6051258b526f7c70f08",
+      "sha256": "68769f8084237e0638baff2fd075a09f3d311f0d67d16ba37b66aff83f0f4161",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/reduce.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/reduce.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/rounding.h": {
       "sha256": "93e67ddcd5ef5a26be0ddda17cebc8ce9886cfee0b24d85d56075c33b3d35642",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/rounding.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/rounding.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/drng.c": {
       "sha256": "0df0ac78c828bd43bf05724398fa530767d753aa7801a1d1fa5d621321ec797e",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/drng.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/drng.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/polyvec.c": {
-      "sha256": "25d65cd6a887b3aeed53c7bfd18176b6b72afc70827a8b348ae2d70b625e2dc0",
+      "sha256": "9a707c1725fa3b090763b681476c0d6124ca2cdd6dac5ecf7ec610bcb2c00a69",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/polyvec.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/polyvec.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/poly.h": {
       "sha256": "2c73935b4c88cf73951a1c4f17114f740df6153986a1689278cddac4c3d4e0f6",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/poly.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/poly.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/poly_ntt.c": {
-      "sha256": "f48d2bb1b31175732cb218164b8fc252c4156df822cc5c7a8fe060e3ced94a5d",
+      "sha256": "0737a1d603a3ca07aa50c0c7ea4c9ae39a0ca48f1227a56ce2b7c8142921d54c",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/poly_ntt.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/poly_ntt.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/rans.c": {
-      "sha256": "bbea045a5c2ffbd20e1efb7d1e28bb4c0b1c717e70f7c0741e6157e663c9d792",
+      "sha256": "92b0f828809ae77b7c606ed24fccbb1ecc399c49ea4a97e948f5cb4dc0633c65",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/rans.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/rans.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/auxfunc.c": {
       "sha256": "27446371eccf14383e5a333dfed6333ed9a2232580d0a52c1c681bc2074a8368",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/auxfunc.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/auxfunc.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/symmetric.c": {
-      "sha256": "35e72c9d38ca3cc5df07a1090f6b9e5f06aad18be9e08618d04e3c59ab419b61",
+      "sha256": "447fdbae9f1abe6f69899ebb5073481ec5eaa957f707d3a87b60cd9903c82afb",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/symmetric.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/symmetric.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/sign.h": {
       "sha256": "c4b2fe51465319235f3f1ee991dc878c442bdbda43e3a980122db637a2278fa7",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/sign.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/sign.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/approx_exp.h": {
       "sha256": "9d270abb59d4fcb0d835d0cb585c5bde37deb4bfe7b42f81f9299c7065afef23",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/approx_exp.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/approx_exp.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/SIG_AlgorithmInstance.h": {
       "sha256": "3332e100f237fc349f909f24416b98659b9d769e43c80b6fac98ad40905ac938",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/SIG_AlgorithmInstance.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/SIG_AlgorithmInstance.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/packing.c": {
-      "sha256": "e9016db6df472d7d72835d089250190981ab38b09776a0bc430e0dc2361c105b",
+      "sha256": "5a5eae832dd9f0302246f4ff4fc4b0490a25d0f6e939ee590ef9fb16a388d1e1",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/packing.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/packing.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/test/mem_worker.c": {
       "sha256": "d81268488e5b484eec416edf455004da93dad25b78f54b5657628f52a10a0f55",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/test/mem_worker.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/test/mem_worker.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/test/cpucycles.c": {
       "sha256": "1fe3e115207bd320f15d28aba1bc1a19e9a953636e46f811d8b6ecf81c13e8da",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/test/cpucycles.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/test/cpucycles.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/test/test_rounding.c": {
       "sha256": "3231b2b14070ed159f176992c5934cb75b403637a86372d00605f4fde985f071",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/test/test_rounding.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/test/test_rounding.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/test/test_sampler.c": {
       "sha256": "fd7c8efb12aad061cadee36ba0c366d3dd6b285800e19bb931bc73ecd9800c3e",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/test/test_sampler.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/test/test_sampler.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/test/test_samplers.c": {
-      "sha256": "bbcdd14840a6dd4fe5ad5e8795b66f7cae55c1935500e2449d7a88f74d0e4944",
+      "sha256": "270479ecfd2a1d242fac81fff261f7524f6c53dfc88215b6c34c531da0a10a8a",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/test/test_samplers.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/test/test_samplers.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/test/test_ntt.c": {
       "sha256": "7aad431990c4fbb9e78bee2104a88e9792579d2e1efa2b82818ec7176129363e",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/test/test_ntt.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/test/test_ntt.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/test/test_sign.c": {
-      "sha256": "22a778c6bd01d41dfa931ada3a758e3431b6c5a04140c839fc7263cf4ae90344",
+      "sha256": "6bd691919ccd79e7abb22393ba8bb1d824e9cdba2747c37f030fb9888ded7cb9",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/test/test_sign.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/test/test_sign.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/test/prof.c": {
       "sha256": "f5ac520b4a3b835b0e7eba99b749949997c952c43f84b558db3164c2408f7dc5",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/test/prof.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/test/prof.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/test/t_params.c": {
-      "sha256": "1020c3411074948e26271492de17903a3805c4591802ecefcac874cebd926e26",
+      "sha256": "42aae4bec592ca0362efb8da27112ef2dc4f6e92a9e82a18b9022d835b6290e0",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/test/t_params.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/test/t_params.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/test/speed_sign.c": {
       "sha256": "2264e4c1f58f358987e56523a1257c7c0eeb1cc75466b57509f72db00cafd97c",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/test/speed_sign.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/test/speed_sign.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/test/speed_profile.c": {
       "sha256": "c1af8586d9aaa6e4b3bec347ea455ba1e9f9765bd6d596012088031e0fe58dc4",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/test/speed_profile.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/test/speed_profile.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/test/measure_jk.c": {
-      "sha256": "c9c3f34c7f5efcc29c94d353b31858c19d3badf5b0461d39d4dadb33c236d82f",
+      "sha256": "ab8e524f136ce15d041554f7401ae5d559e90833926136ba37fb21e05989ec53",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/test/measure_jk.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/test/measure_jk.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/test/cpucycles.h": {
       "sha256": "4112c6d9d179be377b42f03afabe54d2fcf65335f7bfdffc9e4bb659f48fa61d",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/test/cpucycles.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/test/cpucycles.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/test/test_irs.c": {
-      "sha256": "79d412eb57ff778228e5d425ec35ba1981dc46ec953292546df471d36c4fd804",
+      "sha256": "c40230c7fd597b997efa6fae08bec2eeb28e99756d5eb923ee47eaab378f6ab0",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/test/test_irs.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/test/test_irs.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/test/test_rans.c": {
-      "sha256": "6ecabccb83987af653a94f33a767a66bd2f14ce2703c4c2ce8649c5173aa0d64",
+      "sha256": "a1b0d14193d684a04fa5200529707e8eb16b3b8d750251b25412db580f2edcf7",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/test/test_rans.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/test/test_rans.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/test/test_kat.c": {
       "sha256": "cfd1825682bbae51bd72b9eb24c1947b47c4e7d4454e02c5c812af863b10dce2",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/test/test_kat.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/test/test_kat.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/test/test_pack.c": {
       "sha256": "37298ffada8b668adf9d6e3d80c225db6ea7b27d9853f1e3280df2b6430f58d9",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/test/test_pack.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/test/test_pack.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/test/t_reduce.c": {
       "sha256": "80a6cb577bd4d121b3e253bc4ab8889d34a44343e851121248cba59a51fc9336",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/test/t_reduce.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/test/t_reduce.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/test/test_approx.c": {
       "sha256": "123f48a275d3f0342b6f3557715cccc38a099180bf37e98b8605818fc5cef94f",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/test/test_approx.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/test/test_approx.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/test/prof.h": {
       "sha256": "6f173f390a54f0f07f8dc3a86323cc63810158e2d704e954181dd492dff516c4",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/test/prof.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/test/prof.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/test/test_xof.c": {
-      "sha256": "a6d9ea5c28cb68aba8219abb89d539ef30bf457106667eb80bfc3beca7f6c986",
+      "sha256": "5e17cf8596bf54651e70f7dc28189007b2c738858d2ba0477290ed2d06dae5f6",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/test/test_xof.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/test/test_xof.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/explore/cpucycles.c": {
       "sha256": "d1339112d7af233bfc1a0bce1000438216afb24a956243dd427b483b4c527117",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/explore/cpucycles.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/explore/cpucycles.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/explore/speed_approx_exp_batch.c": {
       "sha256": "bbf5cf51ca0730d1e70974f729f382051ff972ae349dad615c2aa61084aeeee3",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/explore/speed_approx_exp_batch.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/explore/speed_approx_exp_batch.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/explore/cpucycles.h": {
       "sha256": "4112c6d9d179be377b42f03afabe54d2fcf65335f7bfdffc9e4bb659f48fa61d",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/explore/cpucycles.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/explore/cpucycles.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/explore/approx_exp_schemes.h": {
       "sha256": "6ca6c71aebc86e14a06fdbaf77ffd16ff7b2578d060c327eb0f79ce6632fa863",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/explore/approx_exp_schemes.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/explore/approx_exp_schemes.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/explore/speed_approx_log.c": {
       "sha256": "fdcfa6a10606472133265cbb5ee365b35d6ea4330f6f0a15bb33dd627bbcf946",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/explore/speed_approx_log.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/explore/speed_approx_log.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/explore/approx_log_schemes.h": {
       "sha256": "f5fdc4ce44ee2af6a82ce3937aa755099ed32a9f6b63680aa3ef5da04f2609a1",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/explore/approx_log_schemes.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/explore/approx_log_schemes.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/explore/speed_approx_log_batch.c": {
       "sha256": "f01111f6812d91d6c44e55fd1f99a399811e35b8cc4e8f9d2283d330cca42c04",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/explore/speed_approx_log_batch.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/explore/speed_approx_log_batch.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/ntt/q15361n256/ntt_ref.c": {
-      "sha256": "5fac3d4868e6b8c0ae3e8b403e1dc1abc94cc24f970b9362d7d164fc2b44c2ba",
+      "sha256": "55f3d9cd6525571596fc0a7fd7ded87521716df6d4449a7d8c19b6e18e5bbd00",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/ntt/q15361n256/ntt_ref.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/ntt/q15361n256/ntt_ref.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/ntt/q15361n256/ntt_ref.h": {
-      "sha256": "d8279b37788b8b3dddd1d485e334ee1db583e18d622f115ba0046b46091319a9",
+      "sha256": "5651abd54d903a6ed058f740c10fe3da58d14d0c658dccea78f9bcabbeaea0ab",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/ntt/q15361n256/ntt_ref.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/ntt/q15361n256/ntt_ref.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/ntt/q59393n1024/ntt_ref.c": {
-      "sha256": "463844eda2baecb9e91b27faa7d71ad9840851d46994a5ef558106034e4b798a",
+      "sha256": "781f9e48245ce31df87cd830f2c5c7723fdb75ac7bd1ad306e14cce5c449bc90",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/ntt/q59393n1024/ntt_ref.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/ntt/q59393n1024/ntt_ref.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/ntt/q59393n1024/ntt_ref.h": {
-      "sha256": "9c3421fe5b9bd81da1fe3a1fe7c192a6df8b2b9f9c11aa1081a3266443954de8",
+      "sha256": "90bcb35b61a3f35157a9eb570febc413a62a38f8b296abd6dffef1de5a168396",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/ntt/q59393n1024/ntt_ref.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/ntt/q59393n1024/ntt_ref.h"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/ntt/q61441n512/ntt_ref.c": {
-      "sha256": "9024966a0ad35e40f4ab1c6e6a177379d8e252d4f34f504087c925bc450d0549",
+      "sha256": "1587d3e240696de9b36ccd22e5079a8eadd6e391c60aa36599d8d8df0dccca3f",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/ntt/q61441n512/ntt_ref.c"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/ntt/q61441n512/ntt_ref.c"
     },
     "sign-23/Implementation codes and test vectors/Shuttle \u7b97\u6cd5\u5b9e\u73b0\u6e90\u4ee3\u7801\u53ca\u6d4b\u8bd5\u5411\u91cf/Implementations/Reference_Implementation/SHUTTLE-256/ntt/q61441n512/ntt_ref.h": {
-      "sha256": "afd498a0416bd46a4640ad2a83519e866047efb67a6184fea1443c4db78f8a0f",
+      "sha256": "bbbbf31d08a555a5ca21a5f73383d11fc0d9df108687682bea97769579ec0eb9",
       "archive": "nsm_provider/ngcc/metadata/sign-23-revision.zip",
-      "member": "Shuttle_Implementation-5169f625ff582f6f05db2c0f11de25453b89db4e/ref/ntt/q61441n512/ntt_ref.h"
+      "member": "Shuttle_Implementation-07a0b96e7083795e467038678c5bd435aeb6ca52/ref/ntt/q61441n512/ntt_ref.h"
     },
     "sign-24/Implementations/Reference_Implementation/Sigurd-128/drng.h": {
       "sha256": "d758aa7f5618bb781960fb7193b536897a09b1fdd7acca5ad8a45495d0e147a7",
       "archive": "nsm_provider/ngcc/metadata/sign-24-revision.zip",
-      "member": "Sigurd-302eeeb566e8f653cc8ad2c7c675024e409b7c28/Implementations/Reference_Implementation/Sigurd-128/drng.h"
+      "member": "Sigurd-c699fa02eef945ae0f5ff9303e4682c1d8542039/Implementations/Reference_Implementation/Sigurd-128/drng.h"
     },
     "sign-24/Implementations/Reference_Implementation/Sigurd-128/sig_core.h": {
-      "sha256": "89a700813491abf085aec6f9af24e38dc3bdfdb71695597b033d03f21650baf4",
+      "sha256": "e313c22d466a68ebd0381a6e748127dcc3d90691e270b251cf0d83f22fcb3266",
       "archive": "nsm_provider/ngcc/metadata/sign-24-revision.zip",
-      "member": "Sigurd-302eeeb566e8f653cc8ad2c7c675024e409b7c28/Implementations/Reference_Implementation/Sigurd-128/sig_core.h"
+      "member": "Sigurd-c699fa02eef945ae0f5ff9303e4682c1d8542039/Implementations/Reference_Implementation/Sigurd-128/sig_core.h"
     },
     "sign-24/Implementations/Reference_Implementation/Sigurd-128/rsencode_common.h": {
       "sha256": "e003366f7ee3ea7b162cbcca9940f0484f73d33d35bc6bd7cb7af5ae5a1b265a",
       "archive": "nsm_provider/ngcc/metadata/sign-24-revision.zip",
-      "member": "Sigurd-302eeeb566e8f653cc8ad2c7c675024e409b7c28/Implementations/Reference_Implementation/Sigurd-128/rsencode_common.h"
+      "member": "Sigurd-c699fa02eef945ae0f5ff9303e4682c1d8542039/Implementations/Reference_Implementation/Sigurd-128/rsencode_common.h"
     },
     "sign-24/Implementations/Reference_Implementation/Sigurd-128/auxfunc.h": {
       "sha256": "39986e91d9af503eafb568b0c18e50eb9ab5fceca140ddd26924343a09284e74",
       "archive": "nsm_provider/ngcc/metadata/sign-24-revision.zip",
-      "member": "Sigurd-302eeeb566e8f653cc8ad2c7c675024e409b7c28/Implementations/Reference_Implementation/Sigurd-128/auxfunc.h"
+      "member": "Sigurd-c699fa02eef945ae0f5ff9303e4682c1d8542039/Implementations/Reference_Implementation/Sigurd-128/auxfunc.h"
     },
     "sign-24/Implementations/Reference_Implementation/Sigurd-128/rsencode.h": {
       "sha256": "5957c427c1552009e09ab541b95b264d97070ee3af957c7446638fdcbc646627",
       "archive": "nsm_provider/ngcc/metadata/sign-24-revision.zip",
-      "member": "Sigurd-302eeeb566e8f653cc8ad2c7c675024e409b7c28/Implementations/Reference_Implementation/Sigurd-128/rsencode.h"
+      "member": "Sigurd-c699fa02eef945ae0f5ff9303e4682c1d8542039/Implementations/Reference_Implementation/Sigurd-128/rsencode.h"
     },
     "sign-24/Implementations/Reference_Implementation/Sigurd-128/KAT_SIG.c": {
       "sha256": "2403e000378a375e12c57350aa8a09bba580e3bcd4ee31fdda1944929cf61dfd",
       "archive": "nsm_provider/ngcc/metadata/sign-24-revision.zip",
-      "member": "Sigurd-302eeeb566e8f653cc8ad2c7c675024e409b7c28/Implementations/Reference_Implementation/Sigurd-128/KAT_SIG.c"
+      "member": "Sigurd-c699fa02eef945ae0f5ff9303e4682c1d8542039/Implementations/Reference_Implementation/Sigurd-128/KAT_SIG.c"
     },
     "sign-24/Implementations/Reference_Implementation/Sigurd-128/SIG_AlgorithmInstance.c": {
-      "sha256": "f1dfdec5281681551762cab8fbe2eeb37b0da0ac49323ee1c3f52cdd6c77c516",
+      "sha256": "fc5172b39e50c4a072efc66adb25d27e3f0cf4b4b2340406d7e212dc0364ba00",
       "archive": "nsm_provider/ngcc/metadata/sign-24-revision.zip",
-      "member": "Sigurd-302eeeb566e8f653cc8ad2c7c675024e409b7c28/Implementations/Reference_Implementation/Sigurd-128/SIG_AlgorithmInstance.c"
+      "member": "Sigurd-c699fa02eef945ae0f5ff9303e4682c1d8542039/Implementations/Reference_Implementation/Sigurd-128/SIG_AlgorithmInstance.c"
     },
     "sign-24/Implementations/Reference_Implementation/Sigurd-128/drng.c": {
       "sha256": "0df0ac78c828bd43bf05724398fa530767d753aa7801a1d1fa5d621321ec797e",
       "archive": "nsm_provider/ngcc/metadata/sign-24-revision.zip",
-      "member": "Sigurd-302eeeb566e8f653cc8ad2c7c675024e409b7c28/Implementations/Reference_Implementation/Sigurd-128/drng.c"
+      "member": "Sigurd-c699fa02eef945ae0f5ff9303e4682c1d8542039/Implementations/Reference_Implementation/Sigurd-128/drng.c"
     },
     "sign-24/Implementations/Reference_Implementation/Sigurd-128/rsencode.c": {
-      "sha256": "f4d3bf71fbe85bd30d6bcd67c18bb5b4cbd0b8c1111c5eaa153a5fa9936f2ed0",
+      "sha256": "a011e57a26264c4de3612842dfaf3f285627bccf291249ca7ba7b603ef6cd4b5",
       "archive": "nsm_provider/ngcc/metadata/sign-24-revision.zip",
-      "member": "Sigurd-302eeeb566e8f653cc8ad2c7c675024e409b7c28/Implementations/Reference_Implementation/Sigurd-128/rsencode.c"
+      "member": "Sigurd-c699fa02eef945ae0f5ff9303e4682c1d8542039/Implementations/Reference_Implementation/Sigurd-128/rsencode.c"
     },
     "sign-24/Implementations/Reference_Implementation/Sigurd-128/rsencode_common.c": {
       "sha256": "eafcf6210612784d77cc4af3c3d8a8d6a83effa921b650f4ea8b7359ad1e871b",
       "archive": "nsm_provider/ngcc/metadata/sign-24-revision.zip",
-      "member": "Sigurd-302eeeb566e8f653cc8ad2c7c675024e409b7c28/Implementations/Reference_Implementation/Sigurd-128/rsencode_common.c"
+      "member": "Sigurd-c699fa02eef945ae0f5ff9303e4682c1d8542039/Implementations/Reference_Implementation/Sigurd-128/rsencode_common.c"
     },
     "sign-24/Implementations/Reference_Implementation/Sigurd-128/auxfunc.c": {
       "sha256": "27446371eccf14383e5a333dfed6333ed9a2232580d0a52c1c681bc2074a8368",
       "archive": "nsm_provider/ngcc/metadata/sign-24-revision.zip",
-      "member": "Sigurd-302eeeb566e8f653cc8ad2c7c675024e409b7c28/Implementations/Reference_Implementation/Sigurd-128/auxfunc.c"
+      "member": "Sigurd-c699fa02eef945ae0f5ff9303e4682c1d8542039/Implementations/Reference_Implementation/Sigurd-128/auxfunc.c"
     },
     "sign-24/Implementations/Reference_Implementation/Sigurd-128/sig_core.c": {
-      "sha256": "54181fbc7e5cad30c2f150218e4ad36223c1cf8e4fc9af0f00537dcaf98073a0",
+      "sha256": "d2d642576db7ad7ade3e8c5e8772081998b3d7cb8cfc5ce9092fd230acbd1459",
       "archive": "nsm_provider/ngcc/metadata/sign-24-revision.zip",
-      "member": "Sigurd-302eeeb566e8f653cc8ad2c7c675024e409b7c28/Implementations/Reference_Implementation/Sigurd-128/sig_core.c"
+      "member": "Sigurd-c699fa02eef945ae0f5ff9303e4682c1d8542039/Implementations/Reference_Implementation/Sigurd-128/sig_core.c"
     },
     "sign-24/Implementations/Reference_Implementation/Sigurd-128/SIG_AlgorithmInstance.h": {
       "sha256": "2e79ff878f3ff014fb6e5c6df71563ca4991545cd6e7b8fc17257b42fd208133",
       "archive": "nsm_provider/ngcc/metadata/sign-24-revision.zip",
-      "member": "Sigurd-302eeeb566e8f653cc8ad2c7c675024e409b7c28/Implementations/Reference_Implementation/Sigurd-128/SIG_AlgorithmInstance.h"
+      "member": "Sigurd-c699fa02eef945ae0f5ff9303e4682c1d8542039/Implementations/Reference_Implementation/Sigurd-128/SIG_AlgorithmInstance.h"
     },
     "sign-24/Implementations/Reference_Implementation/Sigurd-256/drng.h": {
       "sha256": "d758aa7f5618bb781960fb7193b536897a09b1fdd7acca5ad8a45495d0e147a7",
       "archive": "nsm_provider/ngcc/metadata/sign-24-revision.zip",
-      "member": "Sigurd-302eeeb566e8f653cc8ad2c7c675024e409b7c28/Implementations/Reference_Implementation/Sigurd-256/drng.h"
+      "member": "Sigurd-c699fa02eef945ae0f5ff9303e4682c1d8542039/Implementations/Reference_Implementation/Sigurd-256/drng.h"
     },
     "sign-24/Implementations/Reference_Implementation/Sigurd-256/sig_core.h": {
-      "sha256": "10b375b63ce408483a9782a8d3d24a76b205c9f63ce90660650e600899a89e1f",
+      "sha256": "b23abe876483aadfdc7326697ad07e212409ac8692eecb2bdecf0161d70241e7",
       "archive": "nsm_provider/ngcc/metadata/sign-24-revision.zip",
-      "member": "Sigurd-302eeeb566e8f653cc8ad2c7c675024e409b7c28/Implementations/Reference_Implementation/Sigurd-256/sig_core.h"
+      "member": "Sigurd-c699fa02eef945ae0f5ff9303e4682c1d8542039/Implementations/Reference_Implementation/Sigurd-256/sig_core.h"
     },
     "sign-24/Implementations/Reference_Implementation/Sigurd-256/rsencode_common.h": {
       "sha256": "e003366f7ee3ea7b162cbcca9940f0484f73d33d35bc6bd7cb7af5ae5a1b265a",
       "archive": "nsm_provider/ngcc/metadata/sign-24-revision.zip",
-      "member": "Sigurd-302eeeb566e8f653cc8ad2c7c675024e409b7c28/Implementations/Reference_Implementation/Sigurd-256/rsencode_common.h"
+      "member": "Sigurd-c699fa02eef945ae0f5ff9303e4682c1d8542039/Implementations/Reference_Implementation/Sigurd-256/rsencode_common.h"
     },
     "sign-24/Implementations/Reference_Implementation/Sigurd-256/auxfunc.h": {
       "sha256": "39986e91d9af503eafb568b0c18e50eb9ab5fceca140ddd26924343a09284e74",
       "archive": "nsm_provider/ngcc/metadata/sign-24-revision.zip",
-      "member": "Sigurd-302eeeb566e8f653cc8ad2c7c675024e409b7c28/Implementations/Reference_Implementation/Sigurd-256/auxfunc.h"
+      "member": "Sigurd-c699fa02eef945ae0f5ff9303e4682c1d8542039/Implementations/Reference_Implementation/Sigurd-256/auxfunc.h"
     },
     "sign-24/Implementations/Reference_Implementation/Sigurd-256/rsencode.h": {
       "sha256": "5957c427c1552009e09ab541b95b264d97070ee3af957c7446638fdcbc646627",
       "archive": "nsm_provider/ngcc/metadata/sign-24-revision.zip",
-      "member": "Sigurd-302eeeb566e8f653cc8ad2c7c675024e409b7c28/Implementations/Reference_Implementation/Sigurd-256/rsencode.h"
+      "member": "Sigurd-c699fa02eef945ae0f5ff9303e4682c1d8542039/Implementations/Reference_Implementation/Sigurd-256/rsencode.h"
     },
     "sign-24/Implementations/Reference_Implementation/Sigurd-256/KAT_SIG.c": {
       "sha256": "2403e000378a375e12c57350aa8a09bba580e3bcd4ee31fdda1944929cf61dfd",
       "archive": "nsm_provider/ngcc/metadata/sign-24-revision.zip",
-      "member": "Sigurd-302eeeb566e8f653cc8ad2c7c675024e409b7c28/Implementations/Reference_Implementation/Sigurd-256/KAT_SIG.c"
+      "member": "Sigurd-c699fa02eef945ae0f5ff9303e4682c1d8542039/Implementations/Reference_Implementation/Sigurd-256/KAT_SIG.c"
     },
     "sign-24/Implementations/Reference_Implementation/Sigurd-256/SIG_AlgorithmInstance.c": {
-      "sha256": "d0d5b7f3c592431ec2c2dc965bc1323afaa8209684875028a462180f0ddbea24",
+      "sha256": "fcaf4de6f6660538f96fd577ee6468db0138ff35d540d839635ff9bf69daeaec",
       "archive": "nsm_provider/ngcc/metadata/sign-24-revision.zip",
-      "member": "Sigurd-302eeeb566e8f653cc8ad2c7c675024e409b7c28/Implementations/Reference_Implementation/Sigurd-256/SIG_AlgorithmInstance.c"
+      "member": "Sigurd-c699fa02eef945ae0f5ff9303e4682c1d8542039/Implementations/Reference_Implementation/Sigurd-256/SIG_AlgorithmInstance.c"
     },
     "sign-24/Implementations/Reference_Implementation/Sigurd-256/drng.c": {
       "sha256": "0df0ac78c828bd43bf05724398fa530767d753aa7801a1d1fa5d621321ec797e",
       "archive": "nsm_provider/ngcc/metadata/sign-24-revision.zip",
-      "member": "Sigurd-302eeeb566e8f653cc8ad2c7c675024e409b7c28/Implementations/Reference_Implementation/Sigurd-256/drng.c"
+      "member": "Sigurd-c699fa02eef945ae0f5ff9303e4682c1d8542039/Implementations/Reference_Implementation/Sigurd-256/drng.c"
     },
     "sign-24/Implementations/Reference_Implementation/Sigurd-256/rsencode.c": {
-      "sha256": "721e615dd702e427eefada18f559525d9c108495f5b9ff42428b8134e8110a15",
+      "sha256": "a90aae24ee6440602c61d8420049368749cc284d0139dda19c7e8b77dcb57a16",
       "archive": "nsm_provider/ngcc/metadata/sign-24-revision.zip",
-      "member": "Sigurd-302eeeb566e8f653cc8ad2c7c675024e409b7c28/Implementations/Reference_Implementation/Sigurd-256/rsencode.c"
+      "member": "Sigurd-c699fa02eef945ae0f5ff9303e4682c1d8542039/Implementations/Reference_Implementation/Sigurd-256/rsencode.c"
     },
     "sign-24/Implementations/Reference_Implementation/Sigurd-256/rsencode_common.c": {
       "sha256": "eafcf6210612784d77cc4af3c3d8a8d6a83effa921b650f4ea8b7359ad1e871b",
       "archive": "nsm_provider/ngcc/metadata/sign-24-revision.zip",
-      "member": "Sigurd-302eeeb566e8f653cc8ad2c7c675024e409b7c28/Implementations/Reference_Implementation/Sigurd-256/rsencode_common.c"
+      "member": "Sigurd-c699fa02eef945ae0f5ff9303e4682c1d8542039/Implementations/Reference_Implementation/Sigurd-256/rsencode_common.c"
     },
     "sign-24/Implementations/Reference_Implementation/Sigurd-256/auxfunc.c": {
       "sha256": "27446371eccf14383e5a333dfed6333ed9a2232580d0a52c1c681bc2074a8368",
       "archive": "nsm_provider/ngcc/metadata/sign-24-revision.zip",
-      "member": "Sigurd-302eeeb566e8f653cc8ad2c7c675024e409b7c28/Implementations/Reference_Implementation/Sigurd-256/auxfunc.c"
+      "member": "Sigurd-c699fa02eef945ae0f5ff9303e4682c1d8542039/Implementations/Reference_Implementation/Sigurd-256/auxfunc.c"
     },
     "sign-24/Implementations/Reference_Implementation/Sigurd-256/sig_core.c": {
-      "sha256": "bbf20f6ce4815fbd71469e6f1b1f682e1b2732348f24006b0405701e2b371c26",
+      "sha256": "a5ebd512fb8df0ff0d9d8a9725c04365cc37e8367e609147ad299c2628d20f00",
       "archive": "nsm_provider/ngcc/metadata/sign-24-revision.zip",
-      "member": "Sigurd-302eeeb566e8f653cc8ad2c7c675024e409b7c28/Implementations/Reference_Implementation/Sigurd-256/sig_core.c"
+      "member": "Sigurd-c699fa02eef945ae0f5ff9303e4682c1d8542039/Implementations/Reference_Implementation/Sigurd-256/sig_core.c"
     },
     "sign-24/Implementations/Reference_Implementation/Sigurd-256/SIG_AlgorithmInstance.h": {
       "sha256": "6aa789e903af8cc762a9710823d34c8715ba19b436766a42b93a9d7d27cb37fe",
       "archive": "nsm_provider/ngcc/metadata/sign-24-revision.zip",
-      "member": "Sigurd-302eeeb566e8f653cc8ad2c7c675024e409b7c28/Implementations/Reference_Implementation/Sigurd-256/SIG_AlgorithmInstance.h"
+      "member": "Sigurd-c699fa02eef945ae0f5ff9303e4682c1d8542039/Implementations/Reference_Implementation/Sigurd-256/SIG_AlgorithmInstance.h"
     },
     "sign-25/Implementations/Reference_Implementation/SQISign2Dsquare-Level1-eff/isog_chains.c": {
       "sha256": "cba0b68801832b4b65869c0738616550f41f278f1f9b948a47f074b8d5e22760",

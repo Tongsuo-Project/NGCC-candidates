@@ -1,210 +1,169 @@
 /*
-The software is provided by the Institute of Commercial Cryptography
-Standards (ICCS), and is used for algorithm submissions in the
-Next-generation Commercial Cryptographic Algorithms Program (NGCC).
-
-ICCS doesn't represent or warrant that the operation of the software will
-be uninterrupted or error-free in all cases. ICCS will take no
-responsibility for the use of the software or the results thereof, if the
-software is used for any other purposes.
-*/
-
-/*
- * 8-way AVX2 SM3 Hash-DRBG. The DRBG control logic (derivation function,
- * instantiate, generate, big-number add/increment) is a lane-parallel copy
- * of SHUTTLE/ref/drng.c; the only vectorised part is the SM3 kernel, which
- * becomes the 8-way sm3hash_avx2() because every SM3 call hashes per-lane
- * messages of identical length. The big-number arithmetic on the 55-byte
- * state is cheap relative to SM3 and kept scalar per lane.
+ * drng_avx2.c -- 8-way AVX2 SM3 Hash_DRBG XOF for SHUTTLE (NGCC mode).
+ *
+ * Lane-parallel companion to ref/sm3xof.c built on sm3hash_avx2(). Uses
+ * fixed-size stack buffers for all scheme seed lengths and falls back per
+ * lane to sm3xof_init() on longer inputs, avoiding all heap allocation.
  */
-
 #include "drng_avx2.h"
 
 #include <stdint.h>
-#include <stdlib.h>
 #include <string.h>
 
-#include "auxfunc_avx2.h" /* sm3hash_avx2 */
+#include "auxfunc_avx2.h"
+#include "zeroize.h"
 
-#define NW DRNG_WAY_AVX2
-#define OUTLEN 32
-#define DRNG_SUCCESS 0
-#define DRNG_MEMORY_ALLOCATION_FAILED -2
+#define NW SM3XOF_WAY_AVX2
+#define SM3XOF_AVX_MAX_SEED 512u
 
-#define HIGH_N_BIT_MASK(N) ((unsigned char)((~0U) << (8 - (N))))
-
-/* ---- scalar big-number helpers (byte-array, big-endian, BN[len-1]=LSB)
- * ---- */
-static void u32_to_u8_big_endian(unsigned int u32, unsigned char u8[4])
+static void store_be32(uint8_t u8[4], uint32_t u32)
 {
-    u8[0] = (unsigned char)((u32 >> 24) & 0xFF);
-    u8[1] = (unsigned char)((u32 >> 16) & 0xFF);
-    u8[2] = (unsigned char)((u32 >> 8) & 0xFF);
-    u8[3] = (unsigned char)((u32 >> 0) & 0xFF);
+    u8[0] = (uint8_t)(u32 >> 24);
+    u8[1] = (uint8_t)(u32 >> 16);
+    u8[2] = (uint8_t)(u32 >> 8);
+    u8[3] = (uint8_t)u32;
 }
 
-static void inc_Big_Number(unsigned char *BN, unsigned long long len)
+static void inc_bn(uint8_t *bn, size_t len)
 {
+    /* The carry runs over every byte: an early exit would make the run
+     * time depend on the secret counter value. */
+    unsigned int carry = 1u;
     for (; len != 0; len--) {
-        BN[len - 1] += 1;
-        if (BN[len - 1])
-            break;
+        unsigned int sum = (unsigned int)bn[len - 1] + carry;
+        bn[len - 1] = (uint8_t)(sum & 0xFFu);
+        carry = sum >> 8;
     }
 }
 
-static void plus_Big_Number(unsigned char *BN1, const unsigned char *BN2,
-                            const unsigned char *BN3,
-                            const unsigned char *BN4,
-                            unsigned long long len)
+static void plus_bn(uint8_t *bn1, const uint8_t *bn2, const uint8_t *bn3,
+                    const uint8_t *bn4, size_t len)
 {
-    unsigned int sum;
-    unsigned char carry = 0;
+    unsigned int carry = 0;
     for (; len != 0; len--) {
-        sum = BN1[len - 1] + BN2[len - 1] + BN3[len - 1] + BN4[len - 1] +
-              carry;
-        carry = (unsigned char)(sum / (0xFFU + 1));
-        BN1[len - 1] = (unsigned char)(sum & 0xFFU);
+        unsigned int sum = (unsigned int)bn1[len - 1] + bn2[len - 1] +
+                           bn3[len - 1] + bn4[len - 1] + carry;
+        bn1[len - 1] = (uint8_t)(sum & 0xFFu);
+        carry = sum >> 8;
     }
 }
 
-/*
- * 8-way SM3 derivation function. out[k] receives SEEDLEN bytes derived
- * from in[k] (in_len bytes, shared). Mirrors SM3_df(): for counter
- * = 1..ceil(SEEDLEN/ OUTLEN), hash (counter || u32be(8*SEEDLEN) || in[k])
- * and concatenate.
- */
-static int df_8way(unsigned char out[NW][SEEDLEN],
-                   const unsigned char *const in[NW], size_t in_len)
+/* 8-way SM3 Hash_df for in_len <= SM3XOF_AVX_MAX_SEED. */
+static void df_8way_bounded(uint8_t out[NW][SM3XOF_SEEDLEN],
+                            const uint8_t *const in[NW], size_t in_len)
 {
-    const size_t mlen = 1 + 4 + in_len; /* counter || len4 || input */
-    const size_t blocks = (SEEDLEN + OUTLEN - 1) / OUTLEN;
-    unsigned char len4[4];
-    unsigned char temp[NW][((SEEDLEN + OUTLEN - 1) / OUTLEN) * OUTLEN];
+    const size_t mlen = 1u + 4u + in_len;
+    uint8_t len4[4];
+    uint8_t buf[NW][5u + SM3XOF_AVX_MAX_SEED];
+    uint8_t temp[NW][2u * SM3XOF_OUTLEN];
     const unsigned char *mp[NW];
     unsigned char *dg[NW];
+    unsigned int c;
+    int k;
 
-    u32_to_u8_big_endian(8 * SEEDLEN, len4);
-    unsigned char *buf = (unsigned char *)malloc(NW * mlen);
-    if (buf == NULL)
-        return DRNG_MEMORY_ALLOCATION_FAILED;
-
-    for (size_t c = 1; c <= blocks; c++) {
-        for (int k = 0; k < NW; k++) {
-            unsigned char *b = buf + (size_t)k * mlen;
-            b[0] = (unsigned char)c;
-            memcpy(b + 1, len4, 4);
-            if (in_len)
-                memcpy(b + 5, in[k], in_len);
-            mp[k] = b;
-            dg[k] = temp[k] + (c - 1) * OUTLEN;
+    store_be32(len4, (uint32_t)(8u * SM3XOF_SEEDLEN));
+    for (c = 1u; c <= 2u; c++) {
+        for (k = 0; k < NW; k++) {
+            buf[k][0] = (uint8_t)c;
+            memcpy(buf[k] + 1, len4, 4u);
+            if (in_len > 0) {
+                memcpy(buf[k] + 5, in[k], in_len);
+            }
+            mp[k] = buf[k];
+            dg[k] = temp[k] + (size_t)(c - 1u) * SM3XOF_OUTLEN;
         }
-        sm3hash_avx2(mp, (unsigned long long)mlen * 8, dg);
+        sm3hash_avx2(mp, (unsigned long long)mlen * 8u, dg);
     }
-    for (int k = 0; k < NW; k++)
-        memcpy(out[k], temp[k], SEEDLEN);
-
-    free(buf);
-    return DRNG_SUCCESS;
+    for (k = 0; k < NW; k++) {
+        memcpy(out[k], temp[k], SM3XOF_SEEDLEN);
+    }
+    shuttle_zeroize(buf, sizeof(buf));
+    shuttle_zeroize(temp, sizeof(temp));
 }
 
-int init_random_number_avx2(DRNG_ctx_avx2 *drng,
-                            const unsigned char *const seed[NW],
-                            unsigned long long seed_len_bytes)
+void sm3xof_avx2_init(sm3xof_ctx_avx2 *ctx, const uint8_t *const seed[NW],
+                      size_t seed_len)
 {
-    int rc;
-    unsigned char padded_V[NW][1 + SEEDLEN];
-    const unsigned char *pp[NW];
-    unsigned char C[NW][SEEDLEN];
+    uint8_t padded_v[NW][1 + SM3XOF_SEEDLEN];
+    const uint8_t *pp[NW];
+    int k;
 
-    memset(drng, 0, sizeof(*drng));
-
-    /* V = df(seed) */
-    rc = df_8way(drng->V, seed, (size_t)seed_len_bytes);
-    if (rc != DRNG_SUCCESS)
-        return rc;
-
-    /* C = df(0x00 || V) */
-    for (int k = 0; k < NW; k++) {
-        padded_V[k][0] = 0x00;
-        memcpy(padded_V[k] + 1, drng->V[k], SEEDLEN);
-        pp[k] = padded_V[k];
+    if (seed_len > SM3XOF_AVX_MAX_SEED) {
+        for (k = 0; k < NW; k++) {
+            sm3xof_ctx lane;
+            sm3xof_init(&lane, seed[k], seed_len);
+            memcpy(ctx->V[k], lane.V, SM3XOF_SEEDLEN);
+            memcpy(ctx->C[k], lane.C, SM3XOF_SEEDLEN);
+            memcpy(ctx->ctr[k], lane.ctr, SM3XOF_SEEDLEN);
+            shuttle_zeroize(&lane, sizeof(lane));
+        }
+        return;
     }
-    rc = df_8way(C, pp, 1 + SEEDLEN);
-    if (rc != DRNG_SUCCESS)
-        return rc;
-    for (int k = 0; k < NW; k++)
-        memcpy(drng->C[k], C[k], SEEDLEN);
 
-    /* reseed_counter = 1 */
-    for (int k = 0; k < NW; k++)
-        inc_Big_Number(drng->reseed_counter[k], SEEDLEN);
+    memset(ctx, 0, sizeof(*ctx));
+    df_8way_bounded(ctx->V, seed, seed_len);
 
-    return DRNG_SUCCESS;
+    for (k = 0; k < NW; k++) {
+        padded_v[k][0] = 0x00u;
+        memcpy(padded_v[k] + 1, ctx->V[k], SM3XOF_SEEDLEN);
+        pp[k] = padded_v[k];
+    }
+    df_8way_bounded(ctx->C, pp, 1u + SM3XOF_SEEDLEN);
+    shuttle_zeroize(padded_v, sizeof(padded_v));
+
+    for (k = 0; k < NW; k++) {
+        ctx->ctr[k][SM3XOF_SEEDLEN - 1] = 0x01u;
+    }
 }
 
-int get_random_number_avx2(DRNG_ctx_avx2 *drng,
-                           unsigned char *const random_number[NW],
-                           unsigned long long random_number_len_bits)
+void sm3xof_avx2_squeeze(sm3xof_ctx_avx2 *ctx, uint8_t *const out[NW],
+                         size_t out_len)
 {
-    unsigned long long m, req_bytes, remainder;
-    unsigned char data[NW][SEEDLEN];
-    unsigned char w[NW][OUTLEN];
-    unsigned char padded_V[NW][1 + SEEDLEN];
+    uint8_t data[NW][SM3XOF_SEEDLEN];
+    uint8_t w[NW][SM3XOF_OUTLEN];
+    uint8_t padded_v[NW][1 + SM3XOF_SEEDLEN];
     const unsigned char *mp[NW];
     unsigned char *dg[NW];
+    size_t rem = out_len;
+    size_t off = 0;
+    int k;
 
-    m = random_number_len_bits / (OUTLEN * 8);
-    if (random_number_len_bits % (OUTLEN * 8))
-        m++;
-    req_bytes = random_number_len_bits / 8;
-    if (random_number_len_bits % 8)
-        req_bytes++;
-    remainder = req_bytes;
+    for (k = 0; k < NW; k++) {
+        memcpy(data[k], ctx->V[k], SM3XOF_SEEDLEN);
+    }
 
-    for (int k = 0; k < NW; k++)
-        memcpy(data[k], drng->V[k], SEEDLEN);
-
-    for (unsigned long long i = 0; i < m; i++) {
-        for (int k = 0; k < NW; k++) {
+    while (rem > 0) {
+        size_t take = (rem >= SM3XOF_OUTLEN) ? SM3XOF_OUTLEN : rem;
+        for (k = 0; k < NW; k++) {
             mp[k] = data[k];
             dg[k] = w[k];
         }
-        sm3hash_avx2(mp, (unsigned long long)SEEDLEN * 8, dg);
-
-        size_t take = (remainder >= OUTLEN) ? OUTLEN : (size_t)remainder;
-        for (int k = 0; k < NW; k++)
-            memcpy(random_number[k] + OUTLEN * i, w[k], take);
-        remainder -= take;
-
-        for (int k = 0; k < NW; k++)
-            inc_Big_Number(data[k], SEEDLEN);
+        sm3hash_avx2(mp, (unsigned long long)SM3XOF_SEEDLEN * 8u, dg);
+        for (k = 0; k < NW; k++) {
+            memcpy(out[k] + off, w[k], take);
+            inc_bn(data[k], SM3XOF_SEEDLEN);
+        }
+        off += take;
+        rem -= take;
     }
 
-    if (req_bytes >= 1) {
-        unsigned char mask = HIGH_N_BIT_MASK(
-            8 - (unsigned)(8 * req_bytes - random_number_len_bits));
-        for (int k = 0; k < NW; k++)
-            random_number[k][req_bytes - 1] &= mask;
+    for (k = 0; k < NW; k++) {
+        padded_v[k][0] = 0x03u;
+        memcpy(padded_v[k] + 1, ctx->V[k], SM3XOF_SEEDLEN);
+        mp[k] = padded_v[k];
+        dg[k] = w[k];
     }
+    sm3hash_avx2(mp, (unsigned long long)(1u + SM3XOF_SEEDLEN) * 8u, dg);
 
-    /* state update: V += SM3(0x03 || V) (right-aligned in SEEDLEN) + C +
-     * ctr */
-    for (int k = 0; k < NW; k++) {
-        padded_V[k][0] = 0x03;
-        memcpy(padded_V[k] + 1, drng->V[k], SEEDLEN);
-        mp[k] = padded_V[k];
-        dg[k] = w[k]; /* reuse w as the 32-byte digest scratch */
+    for (k = 0; k < NW; k++) {
+        uint8_t h[SM3XOF_SEEDLEN];
+        memset(h, 0, sizeof(h));
+        memcpy(h + (SM3XOF_SEEDLEN - SM3XOF_OUTLEN), w[k], SM3XOF_OUTLEN);
+        plus_bn(ctx->V[k], h, ctx->C[k], ctx->ctr[k], SM3XOF_SEEDLEN);
+        inc_bn(ctx->ctr[k], SM3XOF_SEEDLEN);
+        shuttle_zeroize(h, sizeof(h));
     }
-    sm3hash_avx2(mp, (unsigned long long)(1 + SEEDLEN) * 8, dg);
-
-    for (int k = 0; k < NW; k++) {
-        unsigned char H[SEEDLEN];
-        memset(H, 0, sizeof(H));
-        memcpy(H + (SEEDLEN - OUTLEN), w[k], OUTLEN);
-        plus_Big_Number(drng->V[k], H, drng->C[k], drng->reseed_counter[k],
-                        SEEDLEN);
-        inc_Big_Number(drng->reseed_counter[k], SEEDLEN);
-    }
-
-    return DRNG_SUCCESS;
+    shuttle_zeroize(data, sizeof(data));
+    shuttle_zeroize(w, sizeof(w));
+    shuttle_zeroize(padded_v, sizeof(padded_v));
 }

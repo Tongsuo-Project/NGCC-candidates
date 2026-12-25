@@ -1,0 +1,22 @@
+# SHUTTLE TIMECOP suppression file (variable-latency smoke).
+#
+# The signing smoke (tools/timecop/run_sign_smoke.sh) gates ONLY on the
+# KyberSlash variable-latency property: a secret (undefined) operand reaching a
+# variable-latency instruction (div/mod/...). Secret-dependent CONTROL FLOW and
+# secret memory addresses are gated by tools/ct_taint.py (run from
+# ct_scan_matrix.sh), which uses no suppression file: every Memcheck:Cond and
+# Memcheck:Value report must match its reviewed per-statement allowlist of
+# public decisions. This file therefore drops all Memcheck:Cond reports, so the
+# smoke output shows only the variable-latency class.
+#
+# We deliberately do NOT suppress Memcheck:Value: the patched Valgrind records a
+# variable-latency hit as an Err_Value (same kind as a plain use-of-uninitialised
+# value), so a blanket Value suppression would blind the gate. The smoke greps
+# for the "Variable-latency instruction operand" message so residual Value
+# reports (declassified output + branchless CT helpers) cannot mask a real leak.
+{
+   shuttle-intentional-constant-time-cmov
+   Memcheck:Cond
+   fun:*
+   ...
+}

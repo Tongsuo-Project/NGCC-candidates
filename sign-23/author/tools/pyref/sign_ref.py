@@ -77,7 +77,7 @@ class Shuttle:
         p = self.p
         inb = (bytes([0x01]) + bytes(K) + bytes(rnd) + bytes(mu)
                + kappa.to_bytes(4, "little"))
-        return self._xof256_once(inb, p["SEEDBYTES"])
+        return self._xof256_once(inb, p["SECRETSEEDBYTES"])
 
     def expand_a(self, seedA):
         """(agen, hAgen) = ExpandA.  Returns (agen[EM][N], hAgen[EM*ELL][N]),

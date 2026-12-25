@@ -10,13 +10,13 @@
  * arithmetic with NO hardware idiv / `% const` / floating point.
  *
  * The CompressY round-to-nearest magic reciprocals (RCP_ALPHA_* /
- * SH_ROUND_* / ROUND_BIAS_* / ROUND_K_*) and the LOG2_ALPHA_H shift come from
- * the reproducible generator tools/gen_rounding.py (header
+ * SH_ROUND_* / ROUND_BIAS_* / ROUND_K_*) and the LOG2_ALPHA_H shift come
+ * from the reproducible generator tools/gen_rounding.py (header
  * tools/rounding_consts.h, included via -I../tools); they reproduce exact
  * integer round-to-nearest-ties-UP (toward +inf) over the full reachable
  * |v| < 2^20 range (proven exhaustively by the generator).  Ties-up is
- * SHIFT-INVARIANT so CompressY(y+StretchS(x)) = CompressY(y)+x holds for every
- * divisor; ties-away broke that identity on even divisors.
+ * SHIFT-INVARIANT so CompressY(y+StretchS(x)) = CompressY(y)+x holds for
+ * every divisor; ties-away broke that identity on even divisors.
  */
 #include "rounding.h"
 
@@ -27,6 +27,7 @@
 #include "reduce.h"   /* reduce_mod_2q / freeze / reduce32 */
 #include "rounding_consts.h" /* RCP_ALPHA_* / SH_ROUND_* / ROUND_BIAS_* / LOG2_ALPHA_H */
 #include "test/prof.h" /* PT_NTT_FWD/PW/INV -- ((void)0) unless PROF_TIME */
+#include "zeroize.h"
 
 /* ====================================================================== *
  *  Internal helpers (all static, all branchless / no idiv on secret data)
@@ -37,20 +38,20 @@
 /* round_div_hup: round v/alpha to nearest, TIES UP (toward +inf), with the
  * per-divisor magic reciprocal (recip, shift, bias, koff) so no hardware
  * divide touches secret data.  Round-half-up is SHIFT-INVARIANT, which the
- * CompressY commitment-reconstruction identity requires (round-half-away was
- * NOT shift-invariant and broke the identity on even divisors -- see
+ * CompressY commitment-reconstruction identity requires (round-half-away
+ * was NOT shift-invariant and broke the identity on even divisors -- see
  * rounding.h / gen_rounding.py).  v is offset into the non-negative domain
  * (where ties-up == ties-away) by K*alpha, folded into `bias`; the proven
  * unsigned round is applied, then K is subtracted:
  *   q   = (2*v*recip + bias) >> shift  == round_half_up(v/alpha) + K
  *   res = q - koff                     == round_half_up(v/alpha)
- * The shifted operand 2*v*recip+bias = 2*(v+K*alpha)*recip + alpha*recip is
- * always >= 0 (v+K*alpha >= 0 for every reachable v), so the arithmetic shift
- * is an exact floor and NO sign mask / abs / re-sign is needed.
- * 2*v*recip+bias < 2^63 by the generator's int64-safety check, so the product
- * is computed in int64. */
-static int32_t round_div_hup(int32_t v, int64_t recip, int shift, int64_t bias,
-                             int32_t koff)
+ * The shifted operand 2*v*recip+bias = 2*(v+K*alpha)*recip + alpha*recip
+ * is always >= 0 (v+K*alpha >= 0 for every reachable v), so the arithmetic
+ * shift is an exact floor and NO sign mask / abs / re-sign is needed.
+ * 2*v*recip+bias < 2^63 by the generator's int64-safety check, so the
+ * product is computed in int64. */
+static int32_t round_div_hup(int32_t v, int64_t recip, int shift,
+                             int64_t bias, int32_t koff)
 {
     int64_t q = (2 * (int64_t)v * recip + bias) >> shift;
     return (int32_t)q - koff;
@@ -154,12 +155,12 @@ void compress_y(poly out[KVEC], const poly in[KVEC])
                    ROUND_K_1);
     /* block s: alpha_s over polys 1..ELL */
     for (p = 1; p < 1 + ELL; ++p)
-        compress_block(&out[p], &in[p], RCP_ALPHA_S, SH_ROUND_S, ROUND_BIAS_S,
-                       ROUND_K_S);
+        compress_block(&out[p], &in[p], RCP_ALPHA_S, SH_ROUND_S,
+                       ROUND_BIAS_S, ROUND_K_S);
     /* block e: alpha_e over polys 1+ELL..KVEC-1 */
     for (p = 1 + ELL; p < KVEC; ++p)
-        compress_block(&out[p], &in[p], RCP_ALPHA_E, SH_ROUND_E, ROUND_BIAS_E,
-                       ROUND_K_E);
+        compress_block(&out[p], &in[p], RCP_ALPHA_E, SH_ROUND_E,
+                       ROUND_BIAS_E, ROUND_K_E);
 }
 
 void stretch_s(poly out[KVEC], const poly in[KVEC])
@@ -275,6 +276,9 @@ static void compute_t_prof(poly *t, const poly16 *bh_i,
     }
     for (k = 0; k < N; ++k)
         t->coeffs[k] = (int32_t)th.coeffs[k];
+    shuttle_zeroize(&acc, sizeof(acc));
+    shuttle_zeroize(&prod, sizeof(prod));
+    shuttle_zeroize(&th, sizeof(th));
 }
 
 void mat_mul_2q(poly comY[EM], const poly yp[KVEC], const poly16 bhat[EM],
@@ -323,7 +327,10 @@ void mat_mul_2q(poly comY[EM], const poly yp[KVEC], const poly16 bhat[EM],
             v -= ((DQ - 1 - v) >> 31) & DQ;
             comY[i].coeffs[k] = v;
         }
+        shuttle_zeroize(&t, sizeof(t));
     }
+    shuttle_zeroize(&x0h, sizeof(x0h));
+    shuttle_zeroize(xsh, sizeof(xsh));
 }
 
 void mat_mul_z1_2q(poly comY_tilde[EM], const poly z1[Z1LEN],
@@ -401,7 +408,11 @@ void keygen_bproduct(poly b0[EM], const poly16 agen[EM],
                         (int32_t)th.coeffs[k] + e[i].coeffs[k];
             b0[i].coeffs[k] = freeze(v); /* [0,q) */
         }
+        shuttle_zeroize(&acc, sizeof(acc));
+        shuttle_zeroize(&prod, sizeof(prod));
+        shuttle_zeroize(&th, sizeof(th));
     }
+    shuttle_zeroize(shat, sizeof(shat));
 }
 
 /* ====================================================================== *

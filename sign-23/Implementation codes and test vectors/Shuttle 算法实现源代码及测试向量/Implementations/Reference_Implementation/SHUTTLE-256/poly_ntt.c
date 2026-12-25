@@ -14,38 +14,23 @@
  *   - poly_ntt_import is a no-op: the scalar backend's native order
  * already IS the canonical order, so there is nothing to unpack.
  *
- * ntt_ref_init() fills the scalar twiddle/scale tables; it MUST run once
- * before any kernel.  We guard it with a one-shot flag (the reference
- * build is single-threaded; if a threaded caller ever appears it must
- * pre-init).
+ * Scalar twiddle and scale tables in ntt_ref.c are compile-time static
+ * const, so no runtime initialization is needed.
  */
 #include "poly_ntt.h"
 
-static int s_ntt_inited = 0;
-
-static void ensure_init(void)
-{
-    if (!s_ntt_inited) {
-        ntt_ref_init();
-        s_ntt_inited = 1;
-    }
-}
-
 void poly_ntt(poly16 *a)
 {
-    ensure_init();
     ntt_ref(a->coeffs); /* normal-in -> bit-reversed NTT order, [0,q) */
 }
 
 void poly_invntt_tomont(poly16 *a)
 {
-    ensure_init();
     invntt_tomont_ref(a->coeffs); /* -> [0,q); bare round-trip = a*R */
 }
 
 void poly_pointwise_montgomery(poly16 *c, const poly16 *a, const poly16 *b)
 {
-    ensure_init();
     pointwise_ref(a->coeffs, b->coeffs,
                   c->coeffs); /* c = a*b*R^-1, [0,q) */
 }
@@ -55,7 +40,6 @@ void poly_ntt_canonical(poly16 *a)
     /* The scalar ntt_ref output (standard bit-reversed) IS the canonical
      * wire order, so this is identical to poly_ntt for the reference
      * backend. */
-    ensure_init();
     ntt_ref(a->coeffs);
 }
 
@@ -72,6 +56,5 @@ void poly_ntt_cache(poly16 *a)
 {
     /* Scalar backend: native order == canonical order, so the
      * cached-matrix forward NTT is just ntt_ref (== poly_ntt). */
-    ensure_init();
     ntt_ref(a->coeffs);
 }

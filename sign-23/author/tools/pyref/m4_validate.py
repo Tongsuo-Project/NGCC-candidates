@@ -30,7 +30,7 @@ import rans_model      # tools/rans.py model PMFs
 
 SCHEME = ("sign.c polyvec.c sampler.c sampler_u.c irs.c rounding.c packing.c "
           "poly.c poly_ntt.c reduce.c rans.c approx_exp.c approx_log.c "
-          "symmetric.c drng.c auxfunc.c").split()
+          "symmetric.c sm3xof.c").split()
 
 
 def build(mode):

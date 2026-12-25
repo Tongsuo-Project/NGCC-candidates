@@ -22,7 +22,7 @@
 #define NTT_N 256
 #define NTT_LEVELS 8 /* COMPLETE NTT: len 128..1, then pointwise */
 
-extern uint16_t ntt_ref_R2; /* R^2 mod q */
+extern const uint16_t ntt_ref_R2; /* R^2 mod q */
 
 void ntt_ref_init(void);
 uint16_t ntt_ref_fqmul(uint16_t a, uint16_t b);

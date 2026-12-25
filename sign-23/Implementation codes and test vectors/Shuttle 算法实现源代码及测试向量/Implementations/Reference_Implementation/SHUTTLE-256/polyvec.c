@@ -22,7 +22,7 @@
  * ===================================================================== *
  * ExpandSeeds        : absorb 0x00 || xi || LE16(EM) || LE32(kappa);
  *                      squeeze 5*LAMBDA/8 bytes. * ExpandSigningSeeds :
- * absorb 0x01 || K || rnd || mu || LE32(kappa);     * squeeze SEEDBYTES
+ * absorb 0x01 || K || rnd || mu || LE32(kappa);     * squeeze 2*LAMBDA/8
  * bytes.                           * ExpandA (per lane) : nonce 0x02 ||
  * seedA || LE16(t); single init    * per coeff REPEAT{ 2 bytes; a = LE
  * & (2^DQ-1) }     * UNTIL a < q.  agen chunk THEN hAgen chunk.         *
@@ -46,6 +46,7 @@
 #include "approx_exp.h" /* approx_exp_accept_q64_x4, approx_exp_accept_q64 */
 #include "rcdt_tables.h" /* SHUTTLE_RCDT_Z, SHUTTLE_RCDT_NOISE_* */
 #include "test/prof.h" /* PT_G_SHAKE/BASESAMP/APPROXEXP/FINAL -- ((void)0) unless PROF_TIME */
+#include "zeroize.h"
 
 #ifdef MEASURE_JK
 /* OFF-PATH measurement hook (gated; zero effect on normal builds): count
@@ -96,23 +97,25 @@ static uint32_t get_le_masked(const uint8_t *p, unsigned nbytes,
  *  ExpandSeeds (DS 0x00, xof256, single one-shot)                       *
  * ===================================================================== */
 void expand_seeds(uint8_t T[EXPAND_SEEDS_BYTES],
-                  const uint8_t xi[SEEDBYTES], uint32_t kappa)
+                  const uint8_t xi[SECRETSEEDBYTES], uint32_t kappa)
 {
     /* absorb 0x00 || xi || IntToBytes(EM,2) || IntToBytes(kappa,4) */
-    uint8_t in[1 + SEEDBYTES + 2 + 4];
+    uint8_t in[1 + SECRETSEEDBYTES + 2 + 4];
     xof_ctx ctx;
     in[0] = DS_EXPAND_SEEDS;
-    memcpy(in + 1, xi, SEEDBYTES);
-    put_le16(in + 1 + SEEDBYTES, (uint16_t)EM);
-    put_le32(in + 1 + SEEDBYTES + 2, kappa);
+    memcpy(in + 1, xi, SECRETSEEDBYTES);
+    put_le16(in + 1 + SECRETSEEDBYTES, (uint16_t)EM);
+    put_le32(in + 1 + SECRETSEEDBYTES + 2, kappa);
     xof256_init(&ctx, in, sizeof(in));
     xof256_squeeze(&ctx, T, EXPAND_SEEDS_BYTES);
+    shuttle_zeroize(in, sizeof(in));
+    shuttle_zeroize(&ctx, sizeof(ctx));
 }
 
 /* ===================================================================== *
  *  ExpandSigningSeeds (DS 0x01, xof256, single one-shot, Sign-only)     *
  * ===================================================================== */
-void expand_signing_seeds(uint8_t seedY[SEEDBYTES],
+void expand_signing_seeds(uint8_t seedY[SECRETSEEDBYTES],
                           const uint8_t K[CHALLENGESEEDBYTES],
                           const uint8_t rnd[RNDBYTES],
                           const uint8_t mu[CHALLENGESEEDBYTES],
@@ -132,7 +135,9 @@ void expand_signing_seeds(uint8_t seedY[SEEDBYTES],
     put_le32(in + off, kappa);
     off += 4;
     xof256_init(&ctx, in, off);
-    xof256_squeeze(&ctx, seedY, SEEDBYTES);
+    xof256_squeeze(&ctx, seedY, SECRETSEEDBYTES);
+    shuttle_zeroize(in, sizeof(in));
+    shuttle_zeroize(&ctx, sizeof(ctx));
 }
 
 /* ===================================================================== *
@@ -311,10 +316,11 @@ void gauss_stream_init(gauss_stream *gs, uint8_t tag, const uint8_t *seed,
 {
     /* Single XOF.Init per lane (nonce = tag||seed||LE16(lane), no refill);
      * the stream is then advanced purely by gs_fill squeezes off gs->ctx.
-     * seed length differs by tag: SampleY uses SEEDBYTES, ExpandS uses
-     * CHALLENGESEEDBYTES. */
+     * seed length differs by tag: SampleY uses SECRETSEEDBYTES, ExpandS
+     * uses CHALLENGESEEDBYTES. */
     uint8_t nonce[1 + CHALLENGESEEDBYTES + 2];
-    size_t seedlen = (tag == DS_SAMPLE_Y) ? SEEDBYTES : CHALLENGESEEDBYTES;
+    size_t seedlen =
+        (tag == DS_SAMPLE_Y) ? SECRETSEEDBYTES : CHALLENGESEEDBYTES;
     gs->tag = tag;
     gs->seed = seed;
     gs->lane = (uint16_t)lane;
@@ -328,6 +334,7 @@ void gauss_stream_init(gauss_stream *gs, uint8_t tag, const uint8_t *seed,
     memcpy(nonce + 1, seed, seedlen);
     put_le16(nonce + 1 + seedlen, gs->lane);
     xof256_init(&gs->ctx, nonce, 1 + seedlen + 2);
+    shuttle_zeroize(nonce, sizeof(nonce));
 }
 
 /* Draw one tag/fill-sized block in ONE xof256 squeeze off the persisted
@@ -389,6 +396,7 @@ static void noise_minibatch(gauss_stream *gs, int32_t *dst, size_t *cnt,
             dst[(*cnt)++] = r;
     }
     gs->pos += NOISE_MINIBATCH_RAND_BYTES; /* WHOLE tail consumed */
+    shuttle_zeroize(mag, sizeof(mag));
 }
 
 void expand_s(poly s1s2[ELL + EM],
@@ -432,6 +440,7 @@ void expand_s(poly s1s2[ELL + EM],
 #ifdef MEASURE_JK
         shuttle_jk_end();
 #endif
+        shuttle_zeroize(&gs, sizeof(gs));
     }
 }
 
@@ -542,20 +551,25 @@ void gauss_stream_chunk(gauss_stream *gs, int32_t *dst, size_t count)
         for (j = 0; j < GAUSS_BATCH; j++) {
             int32_t r;
             uint32_t done = ct_is_zero_u32((uint32_t)(count - coefcnt));
-            uint32_t d = (uint32_t)ct_sel_i32(
-                done, (int32_t)dummy, (int32_t)coefcnt);
+            uint32_t d = (uint32_t)ct_sel_i32(done, (int32_t)dummy,
+                                              (int32_t)coefcnt);
             uint32_t sgn = (uint32_t)(signs[d >> 3] >> (d & 7)) & 1u;
             uint32_t fold = (uint32_t)(foldp[j >> 3] >> (j & 7)) & 1u;
-            if (gauss_finalize(&r, x[j], yv[j], phat[j],
-                               tailp + (size_t)j * GAUSS_RAND_BYTES,
-                               sgn, fold) && coefcnt < count)
+            int keep = gauss_finalize(&r, x[j], yv[j], phat[j],
+                                      tailp + (size_t)j * GAUSS_RAND_BYTES,
+                                      sgn, fold);
+            if (keep && coefcnt < count)
                 dst[coefcnt++] = r;
         }
         gs->pos += SAMPLE_Y_RAND_BYTES;
+        shuttle_zeroize(x, sizeof(x));
+        shuttle_zeroize(yv, sizeof(yv));
+        shuttle_zeroize(phat, sizeof(phat));
     }
+    shuttle_zeroize(signs, sizeof(signs));
 }
 
-void sample_y(poly y[KVEC], const uint8_t seedY[SEEDBYTES])
+void sample_y(poly y[KVEC], const uint8_t seedY[SECRETSEEDBYTES])
 {
     /* y flattened to ybar[0..KVEC*n-1]; chunk width w_y = KVEC*n/16.  Lane
      * t fills the FLAT chunk ybar[t*w_y .. (t+1)*w_y).  The flattening is
@@ -582,5 +596,6 @@ void sample_y(poly y[KVEC], const uint8_t seedY[SEEDBYTES])
 #ifdef MEASURE_JK
         shuttle_jk_end();
 #endif
+        shuttle_zeroize(&gs, sizeof(gs));
     }
 }

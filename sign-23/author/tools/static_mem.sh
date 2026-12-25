@@ -40,7 +40,7 @@ if [ "$XMODE" = "SHA3" ]; then
     XOF="symmetric.c fips202.c"
 else
     MODEFLAG=""
-    XOF="symmetric.c drng.c auxfunc.c"
+    XOF="symmetric.c sm3xof.c"
 fi
 
 # The production scheme TUs (NOT KAT_SIG.c, NOT test/*, NOT the bench TUs).

@@ -37,7 +37,8 @@
 #include "rans.h" /* SIG_PACKED_BYTES / SIG_RAW_PACKED_BYTES */
 #include "dudect/dudect.h"
 
-int crypto_sign_keypair_xi(uint8_t *pk, uint8_t *sk, const uint8_t xi[SEEDBYTES]);
+int crypto_sign_keypair_xi(uint8_t *pk, uint8_t *sk,
+                           const uint8_t xi[SECRETSEEDBYTES]);
 int crypto_sign_signature_rnd(uint8_t *sig, size_t *siglen, const uint8_t *m,
                               size_t mlen, const uint8_t *sk,
                               const uint8_t rnd[SEEDBYTES]);
@@ -89,7 +90,7 @@ int main(void)
     uint8_t *sig = malloc(SIG_BYTES);
     int64_t *cyc = malloc(NN * sizeof *cyc);
     uint8_t *cls = malloc(NN);
-    uint8_t xi[SEEDBYTES], rndf[SEEDBYTES], rnd[SEEDBYTES];
+    uint8_t xi[SECRETSEEDBYTES], rndf[SEEDBYTES], rnd[SEEDBYTES];
     uint8_t msg[33];
     if (!pkf || !skf || !pk || !sk || !sig || !cyc || !cls) {
         puts("dudect_sign: OOM");

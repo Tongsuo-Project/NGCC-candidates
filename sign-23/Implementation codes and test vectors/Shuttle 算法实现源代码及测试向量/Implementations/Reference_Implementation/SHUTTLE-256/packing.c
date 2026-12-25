@@ -19,6 +19,7 @@
 #include "params.h"
 #include "poly.h"
 #include "rans.h"
+#include "zeroize.h"
 
 /* ceil(q / alpha_b): the legal value range [0, CEIL_Q_ALPHA_B) of a packed
  * pk field b1 = b/alpha_b.  Reproducible closed form of (q, alpha_b):
@@ -227,6 +228,7 @@ void pack_sk(uint8_t sk[CRYPTO_SECRETKEYBYTES],
                        CRYPTO_SECRETKEYBYTES,
                    "skEncode layout must sum to CRYPTO_SECRETKEYBYTES");
     (void)cur;
+    shuttle_zeroize(&tmp, sizeof(tmp)); /* held shifted s / e' coeffs */
 }
 
 int unpack_sk(uint8_t seedA[SEEDBYTES], poly b[EM],
@@ -237,6 +239,7 @@ int unpack_sk(uint8_t seedA[SEEDBYTES], poly b[EM],
     unsigned i, k;
     size_t cur = 0;
     uint32_t fail = 0;
+    poly t; /* scratch for decoded secret fields, wiped on return */
 
     /* (1) seedA */
     memcpy(seedA, sk + cur, SEEDBYTES);
@@ -265,7 +268,6 @@ int unpack_sk(uint8_t seedA[SEEDBYTES], poly b[EM],
 
     /* (5) s : unshift -BS_ENC, RANGE-CHECK into [-BS_ENC, BS_ENC]. */
     for (i = 0; i < (unsigned)ELL; ++i) {
-        poly t;
         bytes_to_poly(&t, sk + cur, DS_BITS);
         for (k = 0; k < N; ++k) {
             int32_t v = t.coeffs[k] - BS_ENC;
@@ -277,7 +279,6 @@ int unpack_sk(uint8_t seedA[SEEDBYTES], poly b[EM],
 
     /* (6) e' : unshift -BE_ENC, RANGE-CHECK into [-BE_ENC, BE_ENC]. */
     for (i = 0; i < (unsigned)EM; ++i) {
-        poly t;
         bytes_to_poly(&t, sk + cur, DE_BITS);
         for (k = 0; k < N; ++k) {
             int32_t v = t.coeffs[k] - BE_ENC;
@@ -288,6 +289,7 @@ int unpack_sk(uint8_t seedA[SEEDBYTES], poly b[EM],
     }
 
     (void)cur;
+    shuttle_zeroize(&t, sizeof(t));
     return fail ? -1 : 0;
 }
 

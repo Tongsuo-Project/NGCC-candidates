@@ -29,6 +29,8 @@
 
 #include <stdint.h>
 
+#include "ct.h" /* ct_csub_u32 / ct_barrier_u32 */
+
 #include "params.h" /* Q, DQ = 2*Q (per-set) */
 
 /* ============================================================ *
@@ -76,9 +78,9 @@
  * Representation is canonical [0,q): EVERY add/sub is reduced
  * (addm16/subm16) because 2q can exceed 2^16 (unsigned valley sets) and a
  * bare uint16 addition would wrap.  These run on (possibly secret) NTT
- * residues, so the ?: ternaries below MUST lower to a branchless
- * masked-subtract on -O2 -- verified by the t_reduce.c objdump
- * no-branch/no-idiv gate.
+ * residues, so every correction is a masked subtraction whose mask passes
+ * through a value barrier (ct.h).  Written as ?: ternaries, gcc -O3/-Os
+ * compiles them to conditional jumps.
  */
 
 /* a*2^-16 mod q in [0,q), valid for 0 <= a < q*2^16 (e.g. a = product of
@@ -89,7 +91,7 @@ static inline uint16_t montgomery_reduce16(uint32_t a)
     uint16_t m = (uint16_t)(a * (uint32_t)QINV); /* low 16 of a*(-q^-1) */
     uint32_t t =
         (uint32_t)((a + (uint64_t)m * Q) >> 16); /* exact; 0 <= t < 2q */
-    return (uint16_t)(t >= (uint32_t)Q ? t - Q : t);
+    return (uint16_t)ct_csub_u32(t, (uint32_t)Q);
 }
 
 static inline uint16_t fqmul16(uint16_t a, uint16_t b)
@@ -102,13 +104,14 @@ static inline uint16_t addm16(uint16_t a, uint16_t b)
 {
     uint32_t s =
         (uint32_t)a + b; /* up to 2q-2; widened to dodge uint16 wrap */
-    return (uint16_t)(s >= (uint32_t)Q ? s - Q : s);
+    return (uint16_t)ct_csub_u32(s, (uint32_t)Q);
 }
 static inline uint16_t subm16(uint16_t a, uint16_t b)
 {
-    return (uint16_t)(a >= b
-                          ? a - b
-                          : a + Q - b); /* subm16(0,z) = q-z = -z mod q */
+    /* a - b, plus q when a < b; subm16(0,z) = q-z = -z mod q */
+    uint32_t d = (uint32_t)a - b; /* negative iff a < b */
+    return (uint16_t)(d + (ct_barrier_u32((uint32_t)0u - (d >> 31)) &
+                           (uint32_t)Q)); /* ct: no branch */
 }
 
 /* ============================================================
