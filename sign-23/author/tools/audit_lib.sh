@@ -38,10 +38,9 @@ audit_sign_srcs() {
     spine="sign.c polyvec.c sampler.c sampler_u.c irs.c rounding.c packing.c poly.c poly_ntt.c reduce.c rans.c approx_exp.c approx_log.c symmetric.c"
     # XOF backend.
     if [ "$xof" = sha3 ]; then
-        # SHA3 scheme XOF + the SM3 DRBG that the KAT/_xi seeding always uses.
-        xof_srcs="fips202.c drng.c auxfunc.c"
+        xof_srcs="fips202.c"
     else
-        xof_srcs="drng.c auxfunc.c"
+        xof_srcs="sm3xof.c"
     fi
     # Per-backend NTT vendoring.
     case "$backend" in

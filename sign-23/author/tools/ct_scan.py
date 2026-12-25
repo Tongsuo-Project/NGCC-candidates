@@ -8,19 +8,28 @@ secret-handling source is compiled to an object file across the matrix
 
     {backend} x {mode} x {gcc,clang} x {-O3,-Os} x {XOF: ngcc,sha3}
 
-disassembled with `objdump -d`, and every instruction whose mnemonic matches
+disassembled with `objdump -d -l`, and every instruction whose mnemonic matches
 BAD_MNEMONIC_RE is FLAGGED unless allowlisted (gather on public SHAKE/SM3 lane
 pointers, or a public-length division inside a named block-count function).
 Every allowlist entry cites a section of SECRET_PUBLIC_AUDIT.md.
+
+Second class (secret branches): a mnemonic scan cannot tell a loop branch from
+a branch on secret data, so this scanner checks branches only where the source
+promises there are none.  Every conditional jump whose debug line falls on a
+line of ct.h (the value-barrier select helpers) or on a source line carrying
+the marker NO_BRANCH_MARKER is FLAGGED.  This covers every backend, compiler
+and optimisation level, including avx512, which Valgrind cannot execute.
+Discovery of new secret branches is the job of the dynamic taint gate
+(tools/ct_taint.py, ref and avx2).
 
 Re-keyed from the reference Dilithium-style scanner:
   * mode macro -> -DSHUTTLE_MODE; MODES = (128, 256, 512).
   * QSETS = {128: q15361n256, 256: q61441n512, 512: q59393n1024}.
   * REF_SRCS extended to SHUTTLE's layout (sampler_u.c, approx_log.c, poly.c,
-    rans.c for irs_rans.c, and the SM3 path drng.c/auxfunc.c since NGCC_MODE is
-    the default).
+    rans.c for irs_rans.c, and the scheme-owned SM3 XOF sm3xof.c since
+    NGCC_MODE is the default).
   * NEW vs the reference: the NGCC/SHA3 XOF axis (`--xofs`).  NGCC_MODE pulls
-    drng.c/auxfunc.c; SHA3_MODE pulls fips202.c (the scheme XOF backend).
+    sm3xof.c; SHA3_MODE pulls fips202.c (the scheme XOF backend).
   * SHUTTLE ships NO opt-in float-exp variant (integer-only), so
     `--include-optional` is a documented no-op (no avx2exp / ifmaexp variant).
 
@@ -32,6 +41,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import os
 import datetime as _dt
 import re
 import shlex
@@ -83,7 +93,8 @@ ALLOW_GATHER_SOURCES = {
 #     `sample_gauss_*` / `noise_magnitude_batch` / `sampler_sigma2` (public
 #     batch sizes; SECRET_PUBLIC_AUDIT "Sampler" public-length).
 #   * fips202.c one-shot SHAKE: `*_shake128/256` (SHA3_MODE).
-#   * drng.c / auxfunc.c (NGCC_MODE SM3 Hash-DRBG / pseudoXOF): block-count
+#   * sm3xof.c and the N-way drng_avx*.c / auxfunc_avx*.c (NGCC_MODE SM3
+#     Hash_DRBG XOF and its lane-batched kernels): block-count
 #     divisions on PUBLIC output byte counts, IF the compiler emits any
 #     (preferred: none).  Cite SECRET_PUBLIC_AUDIT "XOF / DRNG".
 ALLOW_PUBLIC_DIVS = [
@@ -115,7 +126,14 @@ ALLOW_PUBLIC_DIVS = [
     ),
     (
         ("ref", "avx2", "avx512"),
-        {"drng.c", "auxfunc.c"},
+        {"ntt_ref.c"},
+        re.compile(r"^(?:s\d+_ntt_ref_init|powmod|mod_order|prim_root)"
+                   r"(?:\.part\.\d+|\.constprop\.\d+|\.isra\.\d+)*$"),
+        "one-time twiddle-table setup from the public modulus (no secret input)",
+    ),
+    (
+        ("ref", "avx2", "avx512"),
+        {"sm3xof.c", "drng.c", "auxfunc.c"},
         re.compile(r"^(?:drng_[A-Za-z0-9_]*|get_random_number|sm3_[A-Za-z0-9_]*|"
                    r"pseudo[A-Za-z0-9_]*|[A-Za-z0-9_]*xof[A-Za-z0-9_]*)$"),
         "public SM3 Hash-DRBG/pseudoXOF output-length block count (SECRET_PUBLIC_AUDIT XOF/DRNG public-length)",
@@ -123,6 +141,27 @@ ALLOW_PUBLIC_DIVS = [
 ]
 
 FUNC_LABEL_RE = re.compile(r"^[0-9a-fA-F]+ <([^>]+)>:$")
+
+# Branch-free promises.  A conditional jump attributed (via the DWARF line
+# table, which keeps the original location of inlined code) to one of these
+# source lines is a constant-time violation.
+NO_BRANCH_MARKER = "ct: no branch"
+NO_BRANCH_FILES = {"ct.h"}
+JCC_RE = re.compile(r"^j(?!mp)[a-z]+$")
+SRC_LOC_RE = re.compile(r"^(/\S+):(\d+)(?: \(discriminator \d+\))?$")
+_SRC_LINES = {}
+
+
+def promised_branch_free(path, line):
+    if Path(path).name in NO_BRANCH_FILES:
+        return True
+    if path not in _SRC_LINES:
+        try:
+            _SRC_LINES[path] = Path(path).read_text(errors="replace").splitlines()
+        except OSError:
+            _SRC_LINES[path] = []
+    lines = _SRC_LINES[path]
+    return 1 <= line <= len(lines) and NO_BRANCH_MARKER in lines[line - 1]
 
 BASE_CFLAGS = ["-fstack-protector-strong", "-Wall", "-Wextra", "-std=c99"]
 # NOTE: BASE_CFLAGS deliberately OMIT -fwrapv.  The production build
@@ -150,7 +189,7 @@ REF_SRCS = [
 ]
 # Per-XOF additional secret-handling sources (the XOF backend itself).
 XOF_SRCS = {
-    "ngcc": ["drng.c", "auxfunc.c"],   # SM3 Hash-DRBG + pseudoXOF (NGCC infra)
+    "ngcc": ["sm3xof.c"],              # scheme-owned SM3 Hash_DRBG XOF
     "sha3": ["fips202.c"],             # Keccak/SHAKE (SHA3_MODE only)
 }
 # AVX N-way XOF additions (the scalar XOF lives in REF_SRCS+XOF_SRCS; these are
@@ -227,12 +266,16 @@ def backend_cflags(backend, mode, opt, xof, variant):
 def backend_sources(backend, mode, xof, variant):
     qset = QSETS[mode]
     base = list(REF_SRCS) + XOF_SRCS[xof]
+    # The scalar NTT (ntt_ref.c) is the production NTT of the ref backend
+    # and is linked into the SIMD backends as well.
     if backend == "ref":
-        out = list(base)
+        out = base + [f"ntt/{qset}/ntt_ref.c"]
     elif backend == "avx2":
-        out = base + AVX2_EXTRA[xof] + [f"{qset}/ntt.S"]
+        out = base + AVX2_EXTRA[xof] + [f"{qset}/ntt.S",
+                                         f"../ref/ntt/{qset}/ntt_ref.c"]
     elif backend == "avx512":
-        out = base + AVX512_EXTRA[xof] + [f"{qset}/ntt_avx512.S"]
+        out = base + AVX512_EXTRA[xof] + [f"{qset}/ntt_avx512.S",
+                                           f"../ref/ntt/{qset}/ntt_ref.c"]
     else:
         raise ValueError(backend)
     out += list(variant.extra_sources)
@@ -277,13 +320,26 @@ def public_div_reason(backend, src, func, mnemonic):
 def scan_objdump(text, backend, src):
     forbidden, allowed = [], []
     current_func = None
+    loc = None
     for line in text.splitlines():
         label = FUNC_LABEL_RE.match(line.strip())
         if label:
             current_func = label.group(1)
+            loc = None
+            continue
+        m = SRC_LOC_RE.match(line.strip())
+        if m:
+            loc = (m.group(1), int(m.group(2)))
             continue
         mnemonic = extract_mnemonic(line)
-        if not mnemonic or not BAD_MNEMONIC_RE.match(mnemonic):
+        if not mnemonic:
+            continue
+        if JCC_RE.match(mnemonic) and loc and loc[1] > 0 and \
+                promised_branch_free(*loc):
+            forbidden.append(f"{line.rstrip()}  # conditional jump in branch-free "
+                             f"code at {Path(loc[0]).name}:{loc[1]}")
+            continue
+        if not BAD_MNEMONIC_RE.match(mnemonic):
             continue
         if "gather" in mnemonic.lower() and (backend, Path(src).name) in ALLOW_GATHER_SOURCES:
             allowed.append(line.rstrip())
@@ -319,7 +375,8 @@ def compile_and_scan(backend, mode, cc, opt, xof, variant, objdir):
             continue
         stem = src.replace("/", "_").replace(".", "_")
         obj = objdir / f"{backend}_{xof}_{cc}_{opt.replace('-', '')}_{mode}_{stem}.o"
-        cmd = [cc, *cflags, f"-DSHUTTLE_MODE={mode}", "-c", src, "-o", str(obj)]
+        cmd = [cc, *cflags, "-gdwarf-4", f"-DSHUTTLE_MODE={mode}", "-c", src,
+               "-o", str(obj)]
         p = run(cmd, cwd)
         if p.returncode != 0:
             lines.append(f"BUILDFAIL compile {src} (build bug, NOT a CT verdict): "
@@ -327,7 +384,7 @@ def compile_and_scan(backend, mode, cc, opt, xof, variant, objdir):
             lines.extend("  " + x for x in (p.stderr or p.stdout).splitlines()[:20])
             build_fail = True
             continue
-        d = run(["objdump", "-d", str(obj)], cwd)
+        d = run(["objdump", "-d", "-l", str(obj)], cwd)
         if d.returncode != 0:
             lines.append(f"BUILDFAIL objdump {src}: {d.stderr.strip()}")
             build_fail = True
@@ -393,6 +450,14 @@ def self_test():
             "   3:\t48 f7 f1             \tdiv    %rcx\n")
     bad, allowed = scan_objdump(drng, "ref", "drng.c")
     assert len(bad) == 1 and len(allowed) == 1, (bad, allowed)
+    # A conditional jump is flagged only on a branch-free-promised line.
+    ctline = ("0000000000000000 <f>:\n"
+              "/x/ref/ct.h:30\n"
+              "   0:\t73 05                \tjae    7 <f+0x7>\n"
+              "/x/ref/loop.c:5\n"
+              "   2:\t75 fc                \tjne    0 <f>\n")
+    bad, allowed = scan_objdump(ctline, "ref", "loop.c")
+    assert len(bad) == 1 and "ct.h:30" in bad[0], (bad, allowed)
     print("ct_scan.py self-test: PASS")
     return 0
 
@@ -421,7 +486,7 @@ def main():
     ccs = parse_list(args.ccs, CCS)
     opts = parse_list(args.opts, OPTS)
     xofs = parse_list(args.xofs, XOFS)
-    objdir = ROOT / "test" / ".ct_scan_objs"
+    objdir = Path(os.environ.get("CT_SCAN_OBJDIR", ROOT / "test" / ".ct_scan_objs"))
     objdir.mkdir(parents=True, exist_ok=True)
 
     all_lines = [

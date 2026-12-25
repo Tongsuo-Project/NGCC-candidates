@@ -1,0 +1,1 @@
+../../ref/test/test_sm3xof.c

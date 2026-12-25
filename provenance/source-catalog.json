@@ -818,8 +818,8 @@
   {
     "id": "sign-01",
     "name": "Aigis-Sig+",
-    "source_checked_date": "2026-11-30",
-    "source_url": "https://aigis.team/codes/Aigis-sig/v1.0.2/Aigis-sig+_ref_v1.0.2.tar.gz",
+    "source_checked_date": "2026-12-25",
+    "source_url": "https://aigis.team/codes/Aigis-sig/v1.0.3/Aigis-sig+_ref_v1.0.3.tar.gz",
     "source_kind": "latest-author-revision",
     "withdrawn": false,
     "parameters": [
@@ -829,20 +829,20 @@
     ],
     "archives": [
       {
-        "path": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.2.tar.gz",
-        "sha256": "45f43eaadfb263b916f988804bd7d6b803ca5000086fef828971ff0fdd6db253"
+        "path": "ngcc_provider/ngcc/metadata/Aigis-sig+_ref_v1.0.3.tar.gz",
+        "sha256": "8ce87b2baf8a2c86b790fd7766ed567d3a1f9d6d448dcd546d733f8bad07525c"
       },
       {
-        "path": "ngcc_provider/ngcc/metadata/Aigis-sig+_avx2_v1.0.2.tar.gz",
-        "sha256": "50b5d95a26cf114b0912392e2dbd9d69707f9a96b66360618302b8e48399e765"
+        "path": "ngcc_provider/ngcc/metadata/Aigis-sig+_avx2_v1.0.3.tar.gz",
+        "sha256": "24e250a1d8812c4476f22f05afc6651fc026d3fc90ec6ad5ba9a08183da49f32"
       },
       {
-        "path": "ngcc_provider/ngcc/metadata/Aigis-sig+_aarch64_v1.0.2.tar.gz",
-        "sha256": "f30446aa1a2d306af186d3e7d921dab017fc87b9df91f25201566fa477ae1af9"
+        "path": "ngcc_provider/ngcc/metadata/Aigis-sig+_aarch64_v1.0.3.tar.gz",
+        "sha256": "beb8681b35d2b13caf2e725d076a65f2e1f463ff02010c8959a8355f60930aca"
       },
       {
-        "path": "ngcc_provider/ngcc/metadata/Aigis-sig+_neon_v1.0.2.tar.gz",
-        "sha256": "c6c1a5f7619684a3da5cf44c7ea1b8fedaf50809de0103c379b35fdc9b1ae6e0"
+        "path": "ngcc_provider/ngcc/metadata/Aigis-sig+_neon_v1.0.3.tar.gz",
+        "sha256": "7a521f19ad62a6cc4805109fdacd2714fbb890dedf8e833c42a23448b0e87cd3"
       }
     ]
   },
@@ -1298,8 +1298,8 @@
   {
     "id": "sign-23",
     "name": "shuttle",
-    "source_checked_date": "2026-10-20",
-    "source_url": "https://github.com/pq-spin/Shuttle_Implementation/commit/5169f625ff582f6f05db2c0f11de25453b89db4e",
+    "source_checked_date": "2026-12-25",
+    "source_url": "https://github.com/pq-spin/Shuttle_Implementation/commit/07a0b96e7083795e467038678c5bd435aeb6ca52",
     "source_kind": "latest-author-revision",
     "withdrawn": false,
     "parameters": [
@@ -1310,16 +1310,16 @@
     "archives": [
       {
         "path": "ngcc_provider/ngcc/metadata/sign-23-revision.zip",
-        "sha256": "1730bed9684712dae7149bc7576beffc498356d003ef21ee993265054c45a542"
+        "sha256": "73b0095ee327a29fb82f900a7949368f7e0797f6bfddba0e2b25e294ad9b4dde"
       }
     ],
-    "commit": "5169f625ff582f6f05db2c0f11de25453b89db4e"
+    "commit": "07a0b96e7083795e467038678c5bd435aeb6ca52"
   },
   {
     "id": "sign-24",
     "name": "Sigurd",
-    "source_checked_date": "2026-10-20",
-    "source_url": "https://github.com/QinLangT/Sigurd/commit/302eeeb566e8f653cc8ad2c7c675024e409b7c28",
+    "source_checked_date": "2026-12-25",
+    "source_url": "https://github.com/QinLangT/Sigurd/commit/c699fa02eef945ae0f5ff9303e4682c1d8542039",
     "source_kind": "latest-author-revision",
     "withdrawn": false,
     "parameters": [
@@ -1330,10 +1330,10 @@
     "archives": [
       {
         "path": "ngcc_provider/ngcc/metadata/sign-24-revision.zip",
-        "sha256": "0cd3fa6df722c4864432888da8f547b67a4ee62609ae82d5d423306f7368ab84"
+        "sha256": "0883990b4cbaa2fc44c5108a1c19b22d7e81acdf88209624924cf5d45d56fe66"
       }
     ],
-    "commit": "302eeeb566e8f653cc8ad2c7c675024e409b7c28"
+    "commit": "c699fa02eef945ae0f5ff9303e4682c1d8542039"
   },
   {
     "id": "sign-25",

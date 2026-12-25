@@ -38,7 +38,7 @@ mkdir -p "$OUTDIR" "$REF/out"
 
 # Scalar-ref source list sufficient for expand_s / sample_y (no NTT): mirrors
 # the Makefile's test_samplers list + the NGCC xof backend.
-SRCS="polyvec.c sampler.c reduce.c approx_exp.c approx_log.c symmetric.c drng.c auxfunc.c"
+SRCS="polyvec.c sampler.c reduce.c approx_exp.c approx_log.c symmetric.c sm3xof.c"
 CFLAGS="-std=c99 -O2 -I. -Itest -I../tools -DMEASURE_JK"
 
 {

@@ -21,20 +21,20 @@ int sm3hash_avx2(const unsigned char *const msg[8],
 
 `output_len_bits` and `msg_len_bits` are **shared** across the 8 lanes; `msg[]` and `output[]` are **per-lane** pointers. This matches the interface contract: in `pseudoXOF_avx2` the two lengths are unified for all 8 lanes while the messages and outputs are 8 separate buffers. `pseudoXOF` follows GB/T 32918.4-2016 §5.4.3 (KDF-SM3): output block $i$ is $\mathrm{SM3}(\text{msg} \parallel ct)$ with the 32-bit counter $ct = i+1$ appended MSB-first.
 
-## DRNG (8-way SM3 Hash-DRBG)
+## 8-way SM3 Hash_DRBG XOF
 
-`drng_avx2.{c,h}` adds the 8-way companions to `../ref/drng.c` — the deterministic RNG the signature uses for seed material:
+`drng_avx2.{c,h}` implements the 8-way companion to `../ref/sm3xof.c`:
 
 ```c
-int init_random_number_avx2(DRNG_ctx_avx2 *drng,
-                            const unsigned char *const seed[8],
-                            unsigned long long seed_len_bytes);
-int get_random_number_avx2(DRNG_ctx_avx2 *drng,
-                           unsigned char *const random_number[8],
-                           unsigned long long random_number_len_bits);
+void sm3xof_avx2_init(sm3xof_ctx_avx2 *ctx,
+                      const uint8_t *const seed[8],
+                      size_t seed_len);
+void sm3xof_avx2_squeeze(sm3xof_ctx_avx2 *ctx,
+                         uint8_t *const out[8],
+                         size_t out_len);
 ```
 
-`seed_len_bytes` / `random_number_len_bits` are **shared** across the 8 lanes; `seed[]` / `random_number[]` are **per-lane**. `DRNG_ctx_avx2` holds 8 independent `(V, C, reseed_counter)` states. The DRBG control flow (the SM3 derivation function, instantiate, generate, and the big-number add/increment over the 55-byte state) is a lane-parallel copy of the reference; the only vectorised part is the SM3 kernel, which becomes `sm3hash_avx2` because every SM3 call inside the DRBG hashes per-lane messages of identical length. Output and internal state are byte-identical to running the scalar `init_random_number` / `get_random_number` once per lane (checked across seed lengths, request sizes, and sequences of back-to-back `get` calls).
+`seed_len` and `out_len` are **shared** across the 8 lanes; `seed[]` / `out[]` are **per-lane**. `sm3xof_ctx_avx2` holds 8 independent `(V, C, ctr)` states. Output and internal state are byte-identical to running the scalar `sm3xof_init` / `sm3xof_squeeze` once per lane.
 
 ## How it works
 

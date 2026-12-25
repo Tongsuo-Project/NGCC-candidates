@@ -15,6 +15,7 @@ other purposes.
 #include "sig_core.h"
 
 #include <limits.h>
+#include <pthread.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -67,32 +68,60 @@ typedef struct
     uint16_t y_hat_prime_raw[ROWS];
 } VerifyStateCache;
 
-static int g_instance_ready = 0;
-static SignStateCache g_sign_state_cache;
-static VerifyStateCache g_verify_state_cache;
-static ProverWorkspace g_cached_prover_workspace;
-static VerifierWorkspace g_cached_verifier_workspace;
+typedef struct
+{
+    SignStateCache sign_cache;
+    VerifyStateCache verify_cache;
+    ProverWorkspace prover_ws;
+    VerifierWorkspace verifier_ws;
+} TlsInstanceState;
+
+static pthread_once_t g_instance_once = PTHREAD_ONCE_INIT;
+static int g_instance_init_rc = -1;
+static pthread_key_t g_tls_cleanup_key;
+static int g_tls_cleanup_key_ready = 0;
+static __thread TlsInstanceState *g_tls_state = NULL;
 
 extern DRNG_ctx drng_algorithm;
+
+static void free_tls_instance_state(void *ptr)
+{
+    free(ptr);
+}
+
+static void init_instance_once(void)
+{
+    if (pthread_key_create(&g_tls_cleanup_key, free_tls_instance_state) == 0)
+    {
+        g_tls_cleanup_key_ready = 1;
+    }
+    g_instance_init_rc = (sig_run_self_test() == 0) ? 0 : -1;
+}
+
+static TlsInstanceState *get_tls_instance_state(void)
+{
+    if (g_tls_state == NULL)
+    {
+        g_tls_state = (TlsInstanceState *)calloc(1u, sizeof(TlsInstanceState));
+        if (g_tls_state != NULL && g_tls_cleanup_key_ready)
+        {
+            (void)pthread_setspecific(g_tls_cleanup_key, g_tls_state);
+        }
+    }
+    return g_tls_state;
+}
 
 /* Initialize arithmetic helpers exactly once before API use. */
 static int ensure_instance_ready(void)
 {
-    if (!g_instance_ready)
-    {
-        if (sig_run_self_test() != 0)
-        {
-            return -1;
-        }
-        g_instance_ready = 1;
-    }
-    return 0;
+    pthread_once(&g_instance_once, init_instance_once);
+    return g_instance_init_rc;
 }
 
 /* Read random bytes from the template-provided DRNG instance. */
 static int sig_get_random_bytes(unsigned char *out, size_t len)
 {
-    return get_random_number(&drng_algorithm, out, (unsigned long long)len * 8ULL);
+    return sig_drng_bytes(out, len);
 }
 
 static void pack_u32_le(unsigned char out[4], uint32_t value)
@@ -270,27 +299,27 @@ static void build_verify_public_state(
     embed_y_raw(y_hat_prime_raw, y_bits);
 }
 
-static void sign_cache_store(const unsigned char sk[SK_LEN_BYTES], const SignBuffers *bufs)
+static void sign_cache_store(SignStateCache *cache, const unsigned char sk[SK_LEN_BYTES], const SignBuffers *bufs)
 {
-    memcpy(g_sign_state_cache.sk, sk, SK_LEN_BYTES);
-    memcpy(g_sign_state_cache.fs_commitment_input, bufs->fs_commitment_input, sizeof(g_sign_state_cache.fs_commitment_input));
-    memcpy(g_sign_state_cache.e_bits, bufs->e_bits, sizeof(g_sign_state_cache.e_bits));
-    memcpy(g_sign_state_cache.H_hat_raw, bufs->H_hat_raw, sizeof(g_sign_state_cache.H_hat_raw));
-    memcpy(g_sign_state_cache.H_hat_terms, bufs->H_hat_terms, sizeof(g_sign_state_cache.H_hat_terms));
-    memcpy(g_sign_state_cache.e_hat_prime_raw, bufs->e_hat_prime_raw, sizeof(g_sign_state_cache.e_hat_prime_raw));
-    memcpy(g_sign_state_cache.y_hat_prime_raw, bufs->y_hat_prime_raw, sizeof(g_sign_state_cache.y_hat_prime_raw));
-    memcpy(g_sign_state_cache.ye_raw, bufs->ye_raw, sizeof(g_sign_state_cache.ye_raw));
-    g_sign_state_cache.valid = 1;
+    memcpy(cache->sk, sk, SK_LEN_BYTES);
+    memcpy(cache->fs_commitment_input, bufs->fs_commitment_input, sizeof(cache->fs_commitment_input));
+    memcpy(cache->e_bits, bufs->e_bits, sizeof(cache->e_bits));
+    memcpy(cache->H_hat_raw, bufs->H_hat_raw, sizeof(cache->H_hat_raw));
+    memcpy(cache->H_hat_terms, bufs->H_hat_terms, sizeof(cache->H_hat_terms));
+    memcpy(cache->e_hat_prime_raw, bufs->e_hat_prime_raw, sizeof(cache->e_hat_prime_raw));
+    memcpy(cache->y_hat_prime_raw, bufs->y_hat_prime_raw, sizeof(cache->y_hat_prime_raw));
+    memcpy(cache->ye_raw, bufs->ye_raw, sizeof(cache->ye_raw));
+    cache->valid = 1;
 }
 
-static void verify_cache_store(const unsigned char pk[PK_LEN_BYTES], const VerifyBuffers *bufs)
+static void verify_cache_store(VerifyStateCache *cache, const unsigned char pk[PK_LEN_BYTES], const VerifyBuffers *bufs)
 {
-    memcpy(g_verify_state_cache.pk, pk, PK_LEN_BYTES);
-    memcpy(g_verify_state_cache.fs_commitment_input, bufs->fs_commitment_input, sizeof(g_verify_state_cache.fs_commitment_input));
-    memcpy(g_verify_state_cache.H_hat_raw, bufs->H_hat_raw, sizeof(g_verify_state_cache.H_hat_raw));
-    memcpy(g_verify_state_cache.H_hat_terms, bufs->H_hat_terms, sizeof(g_verify_state_cache.H_hat_terms));
-    memcpy(g_verify_state_cache.y_hat_prime_raw, bufs->y_hat_prime_raw, sizeof(g_verify_state_cache.y_hat_prime_raw));
-    g_verify_state_cache.valid = 1;
+    memcpy(cache->pk, pk, PK_LEN_BYTES);
+    memcpy(cache->fs_commitment_input, bufs->fs_commitment_input, sizeof(cache->fs_commitment_input));
+    memcpy(cache->H_hat_raw, bufs->H_hat_raw, sizeof(cache->H_hat_raw));
+    memcpy(cache->H_hat_terms, bufs->H_hat_terms, sizeof(cache->H_hat_terms));
+    memcpy(cache->y_hat_prime_raw, bufs->y_hat_prime_raw, sizeof(cache->y_hat_prime_raw));
+    cache->valid = 1;
 }
 
 unsigned long long sig_get_pk_len_bytes(void)
@@ -470,15 +499,20 @@ int sig_keygen(unsigned char *pk, unsigned long long *pk_len_bytes, unsigned cha
     sig_pack_public_key(pk, H_seed, bufs.y_bits);
     build_fs_commitment_input(bufs.fs_commitment_input, pk);
     sig_pack_secret_key(sk, H_seed, e_seed);
-    sign_cache_store(sk, &bufs);
 
     {
-        VerifyBuffers verify_bufs;
-        verify_bufs.fs_commitment_input = bufs.fs_commitment_input;
-        verify_bufs.H_hat_raw = bufs.H_hat_raw;
-        verify_bufs.H_hat_terms = bufs.H_hat_terms;
-        verify_bufs.y_hat_prime_raw = bufs.y_hat_prime_raw;
-        verify_cache_store(pk, &verify_bufs);
+        TlsInstanceState *tls = get_tls_instance_state();
+        if (tls != NULL)
+        {
+            VerifyBuffers verify_bufs;
+            memset(&verify_bufs, 0, sizeof(verify_bufs));
+            sign_cache_store(&tls->sign_cache, sk, &bufs);
+            verify_bufs.fs_commitment_input = bufs.fs_commitment_input;
+            verify_bufs.H_hat_raw = bufs.H_hat_raw;
+            verify_bufs.H_hat_terms = bufs.H_hat_terms;
+            verify_bufs.y_hat_prime_raw = bufs.y_hat_prime_raw;
+            verify_cache_store(&tls->verify_cache, pk, &verify_bufs);
+        }
     }
 
     *pk_len_bytes = PK_LEN_BYTES;
@@ -498,6 +532,7 @@ int sig_sign(unsigned char *sk, unsigned long long sk_len_bytes, unsigned char *
     unsigned char e_seed[SEED_BYTES];
     unsigned char pk[PK_LEN_BYTES];
     SignBuffers bufs;
+    TlsInstanceState *tls;
     unsigned char *fs_commitment_input_ptr;
     unsigned long *e_bits_ptr;
     RawGF2EX (*H_hat_raw_ptr)[COLS];
@@ -525,18 +560,23 @@ int sig_sign(unsigned char *sk, unsigned long long sk_len_bytes, unsigned char *
     {
         return -1;
     }
+    tls = get_tls_instance_state();
+    if (tls == NULL)
+    {
+        return -7;
+    }
     memset(&bufs, 0, sizeof(bufs));
 
-    if (g_sign_state_cache.valid && memcmp(sk, g_sign_state_cache.sk, SK_LEN_BYTES) == 0)
+    if (tls->sign_cache.valid && memcmp(sk, tls->sign_cache.sk, SK_LEN_BYTES) == 0)
     {
         use_cache = 1;
-        fs_commitment_input_ptr = g_sign_state_cache.fs_commitment_input;
-        e_bits_ptr = g_sign_state_cache.e_bits;
-        H_hat_raw_ptr = g_sign_state_cache.H_hat_raw;
-        H_hat_terms_ptr = g_sign_state_cache.H_hat_terms;
-        e_hat_prime_raw_ptr = g_sign_state_cache.e_hat_prime_raw;
-        y_hat_prime_raw_ptr = g_sign_state_cache.y_hat_prime_raw;
-        ye_raw_ptr = g_sign_state_cache.ye_raw;
+        fs_commitment_input_ptr = tls->sign_cache.fs_commitment_input;
+        e_bits_ptr = tls->sign_cache.e_bits;
+        H_hat_raw_ptr = tls->sign_cache.H_hat_raw;
+        H_hat_terms_ptr = tls->sign_cache.H_hat_terms;
+        e_hat_prime_raw_ptr = tls->sign_cache.e_hat_prime_raw;
+        y_hat_prime_raw_ptr = tls->sign_cache.y_hat_prime_raw;
+        ye_raw_ptr = tls->sign_cache.ye_raw;
     }
     else if (alloc_sign_buffers(&bufs) != 0)
     {
@@ -553,14 +593,14 @@ int sig_sign(unsigned char *sk, unsigned long long sk_len_bytes, unsigned char *
         ye_raw_ptr = bufs.ye_raw;
     }
 
-    sig_init_prover_workspace(&g_cached_prover_workspace);
+    sig_init_prover_workspace(&tls->prover_ws);
     sig_unpack_secret_key(sk, H_seed, e_seed);
     if (!use_cache)
     {
         sig_build_public_state_direct(H_seed, e_seed, e_bits_ptr, bufs.y_bits, H_hat_raw_ptr, H_hat_terms_ptr, e_hat_prime_raw_ptr, y_hat_prime_raw_ptr, ye_raw_ptr);
         sig_pack_public_key(pk, H_seed, bufs.y_bits);
         build_fs_commitment_input(fs_commitment_input_ptr, pk);
-        sign_cache_store(sk, &bufs);
+        sign_cache_store(&tls->sign_cache, sk, &bufs);
     }
 
     memset(&outputs, 0, sizeof(outputs));
@@ -570,7 +610,7 @@ int sig_sign(unsigned char *sk, unsigned long long sk_len_bytes, unsigned char *
     memset(&delta_raw, 0, sizeof(delta_raw));
 
     (void)H_hat_raw_ptr;
-    Prover(&g_cached_prover_workspace, m, (size_t)m_len_bytes, fs_commitment_input_ptr, e_bits_ptr, H_hat_terms_ptr, y_hat_prime_raw_ptr, e_hat_prime_raw_ptr, ye_raw_ptr, &z_commit, &e_eval_commit, &v_eval_commit, &delta_raw, &outputs);
+    Prover(&tls->prover_ws, m, (size_t)m_len_bytes, fs_commitment_input_ptr, e_bits_ptr, H_hat_terms_ptr, y_hat_prime_raw_ptr, e_hat_prime_raw_ptr, ye_raw_ptr, &z_commit, &e_eval_commit, &v_eval_commit, &delta_raw, &outputs);
 #ifdef SIG_PROFILE_STEPS
     {
         uint64_t t0 = sig_profile_now_ns();
@@ -600,6 +640,7 @@ int sig_verify(unsigned char *pk, unsigned long long pk_len_bytes, unsigned char
 #endif
     unsigned char H_seed[SEED_BYTES];
     VerifyBuffers bufs;
+    TlsInstanceState *tls;
     unsigned char *fs_commitment_input_ptr;
     RawGF2EX (*H_hat_raw_ptr)[COLS];
     RawNZTerms (*H_hat_terms_ptr)[COLS];
@@ -633,14 +674,19 @@ int sig_verify(unsigned char *pk, unsigned long long pk_len_bytes, unsigned char
     {
         return -1;
     }
+    tls = get_tls_instance_state();
+    if (tls == NULL)
+    {
+        return -7;
+    }
     memset(&bufs, 0, sizeof(bufs));
-    if (g_verify_state_cache.valid && memcmp(pk, g_verify_state_cache.pk, PK_LEN_BYTES) == 0)
+    if (tls->verify_cache.valid && memcmp(pk, tls->verify_cache.pk, PK_LEN_BYTES) == 0)
     {
         use_cache = 1;
-        fs_commitment_input_ptr = g_verify_state_cache.fs_commitment_input;
-        H_hat_raw_ptr = g_verify_state_cache.H_hat_raw;
-        H_hat_terms_ptr = g_verify_state_cache.H_hat_terms;
-        y_hat_prime_raw_ptr = g_verify_state_cache.y_hat_prime_raw;
+        fs_commitment_input_ptr = tls->verify_cache.fs_commitment_input;
+        H_hat_raw_ptr = tls->verify_cache.H_hat_raw;
+        H_hat_terms_ptr = tls->verify_cache.H_hat_terms;
+        y_hat_prime_raw_ptr = tls->verify_cache.y_hat_prime_raw;
     }
     else if (alloc_verify_buffers(&bufs) != 0)
     {
@@ -676,13 +722,13 @@ int sig_verify(unsigned char *pk, unsigned long long pk_len_bytes, unsigned char
         return -4;
     }
 
-    sig_init_verifier_workspace(&g_cached_verifier_workspace);
+    sig_init_verifier_workspace(&tls->verifier_ws);
     if (!use_cache)
     {
         sig_unpack_public_key(pk, H_seed, bufs.y_bits);
         build_verify_public_state(H_seed, bufs.y_bits, bufs.H_bits, H_hat_raw_ptr, H_hat_terms_ptr, y_hat_prime_raw_ptr);
         build_fs_commitment_input(fs_commitment_input_ptr, pk);
-        verify_cache_store(pk, &bufs);
+        verify_cache_store(&tls->verify_cache, pk, &bufs);
     }
 
     memset(&z_commit, 0, sizeof(z_commit));
@@ -691,7 +737,7 @@ int sig_verify(unsigned char *pk, unsigned long long pk_len_bytes, unsigned char
     memset(&vc_verifier_check_raw, 0, sizeof(vc_verifier_check_raw));
 
     (void)H_hat_raw_ptr;
-    rc = Verifier(&g_cached_verifier_workspace, m, (size_t)m_len_bytes, fs_commitment_input_ptr, H_hat_terms_ptr, y_hat_prime_raw_ptr, &e_eval_commit, &v_eval_commit, root_hash, p_poly_interactive, rv_out_interactive, G_coeffs_raw, w_hat_prime_raw, commitment_open_hashes, commitment_open_hash_count, e_hat_encoded_commitment_open_output, &z_commit, &delta_raw, &vc_poly_challenge_raw, &vc_verifier_check_raw);
+    rc = Verifier(&tls->verifier_ws, m, (size_t)m_len_bytes, fs_commitment_input_ptr, H_hat_terms_ptr, y_hat_prime_raw_ptr, &e_eval_commit, &v_eval_commit, root_hash, p_poly_interactive, rv_out_interactive, G_coeffs_raw, w_hat_prime_raw, commitment_open_hashes, commitment_open_hash_count, e_hat_encoded_commitment_open_output, &z_commit, &delta_raw, &vc_poly_challenge_raw, &vc_verifier_check_raw);
 
     if (!use_cache)
     {

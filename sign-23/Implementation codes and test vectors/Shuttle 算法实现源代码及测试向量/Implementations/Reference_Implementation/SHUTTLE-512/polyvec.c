@@ -22,7 +22,7 @@
  * ===================================================================== *
  * ExpandSeeds        : absorb 0x00 || xi || LE16(EM) || LE32(kappa);
  *                      squeeze 5*LAMBDA/8 bytes. * ExpandSigningSeeds :
- * absorb 0x01 || K || rnd || mu || LE32(kappa);     * squeeze SEEDBYTES
+ * absorb 0x01 || K || rnd || mu || LE32(kappa);     * squeeze 2*LAMBDA/8
  * bytes.                           * ExpandA (per lane) : nonce 0x02 ||
  * seedA || LE16(t); single init    * per coeff REPEAT{ 2 bytes; a = LE
  * & (2^DQ-1) }     * UNTIL a < q.  agen chunk THEN hAgen chunk.         *
@@ -34,11 +34,10 @@
  * (RCDT_NOISE_E).* SampleC            : nonce 0x07 || seedC || LE16(0);
  * single init     * per draw REPEAT{ BN bytes; j = LE & (2^DN-1) }     *
  *                      UNTIL j <= i. * SampleY (per lane) : nonce 0x08 ||
- * seedY || LE16(t); single init    * per poly: SIGN_BYTES_PER_POLY
- * up-front sign bits,  * then mini-batches of GAUSS_BATCH candidates: *
- *                      384-byte rho_u (cdt_scan96 RCDT_Z) + 32-byte y + *
- *                      256-byte (32x8) Bernoulli tails, whole tail up *
- *                      front; accept via gauss_finalize. *
+ * seedY || LE16(t); single init    * per poly: output-indexed sign bits,
+ *                      8-byte padding, then 676-byte candidate batches;
+ *                      the final 4 bytes of each batch carry independent
+ *                      candidate-indexed fold bits. *
  */
 #include "polyvec.h"
 
@@ -47,6 +46,7 @@
 #include "approx_exp.h" /* approx_exp_accept_q64_x4, approx_exp_accept_q64 */
 #include "rcdt_tables.h" /* SHUTTLE_RCDT_Z, SHUTTLE_RCDT_NOISE_* */
 #include "test/prof.h" /* PT_G_SHAKE/BASESAMP/APPROXEXP/FINAL -- ((void)0) unless PROF_TIME */
+#include "zeroize.h"
 
 #ifdef MEASURE_JK
 /* OFF-PATH measurement hook (gated; zero effect on normal builds): count
@@ -97,23 +97,25 @@ static uint32_t get_le_masked(const uint8_t *p, unsigned nbytes,
  *  ExpandSeeds (DS 0x00, xof256, single one-shot)                       *
  * ===================================================================== */
 void expand_seeds(uint8_t T[EXPAND_SEEDS_BYTES],
-                  const uint8_t xi[SEEDBYTES], uint32_t kappa)
+                  const uint8_t xi[SECRETSEEDBYTES], uint32_t kappa)
 {
     /* absorb 0x00 || xi || IntToBytes(EM,2) || IntToBytes(kappa,4) */
-    uint8_t in[1 + SEEDBYTES + 2 + 4];
+    uint8_t in[1 + SECRETSEEDBYTES + 2 + 4];
     xof_ctx ctx;
     in[0] = DS_EXPAND_SEEDS;
-    memcpy(in + 1, xi, SEEDBYTES);
-    put_le16(in + 1 + SEEDBYTES, (uint16_t)EM);
-    put_le32(in + 1 + SEEDBYTES + 2, kappa);
+    memcpy(in + 1, xi, SECRETSEEDBYTES);
+    put_le16(in + 1 + SECRETSEEDBYTES, (uint16_t)EM);
+    put_le32(in + 1 + SECRETSEEDBYTES + 2, kappa);
     xof256_init(&ctx, in, sizeof(in));
     xof256_squeeze(&ctx, T, EXPAND_SEEDS_BYTES);
+    shuttle_zeroize(in, sizeof(in));
+    shuttle_zeroize(&ctx, sizeof(ctx));
 }
 
 /* ===================================================================== *
  *  ExpandSigningSeeds (DS 0x01, xof256, single one-shot, Sign-only)     *
  * ===================================================================== */
-void expand_signing_seeds(uint8_t seedY[SEEDBYTES],
+void expand_signing_seeds(uint8_t seedY[SECRETSEEDBYTES],
                           const uint8_t K[CHALLENGESEEDBYTES],
                           const uint8_t rnd[RNDBYTES],
                           const uint8_t mu[CHALLENGESEEDBYTES],
@@ -133,7 +135,9 @@ void expand_signing_seeds(uint8_t seedY[SEEDBYTES],
     put_le32(in + off, kappa);
     off += 4;
     xof256_init(&ctx, in, off);
-    xof256_squeeze(&ctx, seedY, SEEDBYTES);
+    xof256_squeeze(&ctx, seedY, SECRETSEEDBYTES);
+    shuttle_zeroize(in, sizeof(in));
+    shuttle_zeroize(&ctx, sizeof(ctx));
 }
 
 /* ===================================================================== *
@@ -312,10 +316,11 @@ void gauss_stream_init(gauss_stream *gs, uint8_t tag, const uint8_t *seed,
 {
     /* Single XOF.Init per lane (nonce = tag||seed||LE16(lane), no refill);
      * the stream is then advanced purely by gs_fill squeezes off gs->ctx.
-     * seed length differs by tag: SampleY uses SEEDBYTES, ExpandS uses
-     * CHALLENGESEEDBYTES. */
+     * seed length differs by tag: SampleY uses SECRETSEEDBYTES, ExpandS
+     * uses CHALLENGESEEDBYTES. */
     uint8_t nonce[1 + CHALLENGESEEDBYTES + 2];
-    size_t seedlen = (tag == DS_SAMPLE_Y) ? SEEDBYTES : CHALLENGESEEDBYTES;
+    size_t seedlen =
+        (tag == DS_SAMPLE_Y) ? SECRETSEEDBYTES : CHALLENGESEEDBYTES;
     gs->tag = tag;
     gs->seed = seed;
     gs->lane = (uint16_t)lane;
@@ -324,24 +329,27 @@ void gauss_stream_init(gauss_stream *gs, uint8_t tag, const uint8_t *seed,
     gs->bulk_ptr = NULL; /* ref: always XOF, no N-way bulk source */
     gs->bulk_left = 0;
     gs->ff_blocks = 0;
+    gs->fill_count = 0;
     nonce[0] = tag;
     memcpy(nonce + 1, seed, seedlen);
     put_le16(nonce + 1 + seedlen, gs->lane);
     xof256_init(&gs->ctx, nonce, 1 + seedlen + 2);
+    shuttle_zeroize(nonce, sizeof(nonce));
 }
 
-/* Draw one gauss_block_bytes block in ONE xof256 squeeze off the persisted
+/* Draw one tag/fill-sized block in ONE xof256 squeeze off the persisted
  * gs->ctx, appending after any leftover already memmoved to the front of
  * buf.  Under NGCC each squeeze is one SM3 Generate (V advances one step);
  * the fixed block size is what keeps ref and the AVX forks byte-exact. */
 static void gs_fill(gauss_stream *gs)
 {
-    size_t blk = gauss_block_bytes(gs->tag);
+    size_t blk = gauss_block_bytes(gs->tag, gs->fill_count);
 #ifdef MEASURE_JK
     shuttle_jk_blocks++;
 #endif
     xof256_squeeze(&gs->ctx, gs->buf + gs->avail, blk);
     gs->avail += blk;
+    gs->fill_count++;
 }
 
 void gs_ensure(gauss_stream *gs, size_t need)
@@ -388,6 +396,7 @@ static void noise_minibatch(gauss_stream *gs, int32_t *dst, size_t *cnt,
             dst[(*cnt)++] = r;
     }
     gs->pos += NOISE_MINIBATCH_RAND_BYTES; /* WHOLE tail consumed */
+    shuttle_zeroize(mag, sizeof(mag));
 }
 
 void expand_s(poly s1s2[ELL + EM],
@@ -431,6 +440,7 @@ void expand_s(poly s1s2[ELL + EM],
 #ifdef MEASURE_JK
         shuttle_jk_end();
 #endif
+        shuttle_zeroize(&gs, sizeof(gs));
     }
 }
 
@@ -491,139 +501,75 @@ void sample_c(poly *c, const uint8_t seedC[CHALLENGESEEDBYTES])
  *        - y[32] = buf[pos..pos+32]   (advance 32; Y_BITS=8 byte copy)
  *        - p_hat[32] via approx_exp_accept_q64_x4 (8 groups of 4)
  *        - per-candidate gauss_finalize, tail at buf+pos+8*j (advance 256)
- *      The whole MINIBATCH_RAND_BYTES is consumed up front. */
+ *      The whole SAMPLE_Y_RAND_BYTES is consumed up front. */
 void gauss_stream_chunk(gauss_stream *gs, int32_t *dst, size_t count)
 {
     uint8_t signs[SIGN_BYTES_PER_CHUNK + SIGN_PAD_AVX512];
     size_t signbytes = (count + 7) / 8;
     size_t coefcnt = 0;
+    const uint32_t dummy = (uint32_t)(count - (count != 0));
 
-    /* (1) up-front sign bits (one per OUTPUT sample in this chunk). */
-    memset(signs, 0,
-           sizeof(signs)); /* pad zero for the AVX512 LE64 window */
-    {
-        PROF_START(t_sh0);
-        gs_ensure(gs, signbytes);
-        PROF_STOP(PT_G_SHAKE, t_sh0);
-    }
+    /* Initial SampleY block: output-indexed signs, fixed padding, then the
+     * first candidate batch.  The padding keeps the 64-bit candidate reads
+     * aligned with the NGCC algorithm's explicit beta_Y layout. */
+    memset(signs, 0, sizeof(signs));
+    gs_ensure(gs, GAUSS_BLOCK_Y);
     memcpy(signs, gs->buf + gs->pos, signbytes);
-    gs->pos += signbytes;
+    gs->pos += signbytes + SAMPLE_Y_PADDING_BYTES;
 
-    /* (2) wide mini-batches. */
     while (coefcnt < count) {
         int32_t x[GAUSS_BATCH];
         int32_t yv[GAUSS_BATCH];
         uint64_t phat[GAUSS_BATCH];
-        const uint8_t *yp, *tailp;
+        const uint8_t *yp;
+        const uint8_t *tailp;
+        const uint8_t *foldp;
         int j;
 
-        {
-            PROF_START(t_sh);
-            gs_ensure(gs, MINIBATCH_RAND_BYTES);
-            PROF_STOP(PT_G_SHAKE, t_sh);
-        }
-        /* magnitude x via RCDT_Z (grouped 96B/8-sample layout) */
-        {
-            PROF_START(t_bs);
-            sampler_sigma2(x, gs->buf + gs->pos);
-            PROF_STOP(PT_G_BASESAMP, t_bs);
-        }
+        gs_ensure(gs, SAMPLE_Y_RAND_BYTES);
+        sampler_sigma2(x, gs->buf + gs->pos);
         yp = gs->buf + gs->pos + SIGMA_S_RAND_BYTES;
         for (j = 0; j < GAUSS_BATCH; j++)
-            yv[j] = (int32_t)yp[j]; /* Y_BITS=8: plain byte copy */
+            yv[j] = (int32_t)yp[j];
         tailp = gs->buf + gs->pos + SIGMA_S_RAND_BYTES + Y_RAND_BYTES;
-        /* Two-path body.  When more than a full GAUSS_BATCH accepts are
-         * still outstanding (count-coefcnt > GAUSS_BATCH) every one of the
-         * 32 candidates is needed, so we run the full window (approx_exp
-         * then finalize) -- byte-identical to before.  Otherwise this
-         * MIGHT be the last mini-batch: we fuse approx_exp +
-         * gauss_finalize candidate- major (groups of 4 for the x4
-         * approx_exp API) and BREAK the moment `count` accepts have
-         * landed, eliding the approx_exp / finalize for the unused tail of
-         * the GAUSS_BATCH window.  Both paths leave any candidate past
-         * `count` DISCARDED (the dst write was already `coefcnt <
-         * count`-gated), and the byte cursor always advances the WHOLE
-         * MINIBATCH_RAND_BYTES, so the per-lane byte schedule is byte-
-         * identical to processing all 32.  The break is on the PUBLIC
-         * accept- count (same data-dependence as the mini-batch count). */
-        if (count - coefcnt > (size_t)GAUSS_BATCH) {
-            /* ----- common path: every candidate needed ----- */
-            {
-                PROF_START(t_ae);
-                for (j = 0; j < GAUSS_BATCH; j += 4) {
-                    int xi[4], yi[4];
-                    uint64_t po[4];
-                    int g;
-                    for (g = 0; g < 4; g++) {
-                        xi[g] = (int)x[j + g];
-                        yi[g] = (int)yv[j + g];
-                    }
-                    approx_exp_accept_q64_x4(xi, yi, po);
-                    for (g = 0; g < 4; g++)
-                        phat[j + g] = po[g];
-                }
-                PROF_STOP(PT_G_APPROXEXP, t_ae);
+        foldp = gs->buf + gs->pos + MINIBATCH_RAND_BYTES;
+        for (j = 0; j < GAUSS_BATCH; j += 4) {
+            int xi[4], yi[4];
+            uint64_t po[4];
+            int g;
+            for (g = 0; g < 4; g++) {
+                xi[g] = (int)x[j + g];
+                yi[g] = (int)yv[j + g];
             }
-            {
-                PROF_START(t_fin);
-                for (j = 0; j < GAUSS_BATCH; j++) {
-                    int32_t r;
-                    uint32_t sgn;
-                    size_t idx = coefcnt; /* OUTPUT index of NEXT accept */
-                    sgn = (uint32_t)(signs[idx >> 3] >> (idx & 7)) & 1u;
-                    if (gauss_finalize(
-                            &r, x[j], yv[j], phat[j],
-                            tailp + (size_t)j * GAUSS_RAND_BYTES, sgn))
-                        dst[coefcnt++] = r;
-                }
-                PROF_STOP(PT_G_FINAL, t_fin);
-            }
-        } else {
-            /* ----- last-batch path: fuse + break when `count` accepts
-             * land, group-of-4 granular (safe: keeps going across
-             * in-window rejections until count is reached, up to the full
-             * GAUSS_BATCH). ----- */
-            for (j = 0; j < GAUSS_BATCH && coefcnt < count; j += 4) {
-                int xi[4], yi[4];
-                uint64_t po[4];
-                int g;
-                {
-                    PROF_START(t_ae);
-                    for (g = 0; g < 4; g++) {
-                        xi[g] = (int)x[j + g];
-                        yi[g] = (int)yv[j + g];
-                    }
-                    approx_exp_accept_q64_x4(xi, yi, po);
-                    for (g = 0; g < 4; g++)
-                        phat[j + g] = po[g];
-                    PROF_STOP(PT_G_APPROXEXP, t_ae);
-                }
-                {
-                    PROF_START(t_fin);
-                    for (g = 0; g < 4; g++) {
-                        int32_t r;
-                        uint32_t sgn;
-                        size_t idx =
-                            coefcnt; /* OUTPUT idx of NEXT accept */
-                        sgn =
-                            (uint32_t)(signs[idx >> 3] >> (idx & 7)) & 1u;
-                        if (gauss_finalize(
-                                &r, x[j + g], yv[j + g], phat[j + g],
-                                tailp + (size_t)(j + g) * GAUSS_RAND_BYTES,
-                                sgn)) {
-                            if (coefcnt < count)
-                                dst[coefcnt++] = r;
-                        }
-                    }
-                    PROF_STOP(PT_G_FINAL, t_fin);
-                }
-            }
+            approx_exp_accept_q64_x4(xi, yi, po);
+            for (g = 0; g < 4; g++)
+                phat[j + g] = po[g];
         }
-        gs->pos += MINIBATCH_RAND_BYTES; /* WHOLE tail consumed */
+        /* Always consume and evaluate the complete fixed mini-batch.  Once
+         * the output is full, d selects the last real sign bit as a dummy;
+         * no secret-dependent or out-of-range sign read is performed. */
+        for (j = 0; j < GAUSS_BATCH; j++) {
+            int32_t r;
+            uint32_t done = ct_is_zero_u32((uint32_t)(count - coefcnt));
+            uint32_t d = (uint32_t)ct_sel_i32(done, (int32_t)dummy,
+                                              (int32_t)coefcnt);
+            uint32_t sgn = (uint32_t)(signs[d >> 3] >> (d & 7)) & 1u;
+            uint32_t fold = (uint32_t)(foldp[j >> 3] >> (j & 7)) & 1u;
+            int keep = gauss_finalize(&r, x[j], yv[j], phat[j],
+                                      tailp + (size_t)j * GAUSS_RAND_BYTES,
+                                      sgn, fold);
+            if (keep && coefcnt < count)
+                dst[coefcnt++] = r;
+        }
+        gs->pos += SAMPLE_Y_RAND_BYTES;
+        shuttle_zeroize(x, sizeof(x));
+        shuttle_zeroize(yv, sizeof(yv));
+        shuttle_zeroize(phat, sizeof(phat));
     }
+    shuttle_zeroize(signs, sizeof(signs));
 }
 
-void sample_y(poly y[KVEC], const uint8_t seedY[SEEDBYTES])
+void sample_y(poly y[KVEC], const uint8_t seedY[SECRETSEEDBYTES])
 {
     /* y flattened to ybar[0..KVEC*n-1]; chunk width w_y = KVEC*n/16.  Lane
      * t fills the FLAT chunk ybar[t*w_y .. (t+1)*w_y).  The flattening is
@@ -650,5 +596,6 @@ void sample_y(poly y[KVEC], const uint8_t seedY[SEEDBYTES])
 #ifdef MEASURE_JK
         shuttle_jk_end();
 #endif
+        shuttle_zeroize(&gs, sizeof(gs));
     }
 }

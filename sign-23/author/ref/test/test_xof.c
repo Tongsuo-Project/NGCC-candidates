@@ -3,10 +3,10 @@
  *
  * NGCC_MODE (default):
  *   - xof128_init/squeeze and xof256_init/squeeze are byte-exact aliases
- * of a direct init_random_number + get_random_number(..., K*8) call,
- * proving the wrapper is a faithful alias INCLUDING the bytes->bits
- * conversion.
+ *     of sm3xof_init + sm3xof_squeeze.
  *   - xof128 == xof256 (the 128/256 collapse).
+ *   (Byte-exactness of sm3xof against the harness drng.c is verified
+ *    separately by test_sm3xof.c.)
  *
  * SHA3_MODE (-DSHA3_MODE):
  *   - xof128_* (SHAKE128) and xof256_* (SHAKE256) round-trip against the
@@ -16,10 +16,9 @@
  *
  * Build (NGCC): gcc -std=c99 -Wpedantic -Wall -Wextra -Werror -O2 -I
  * SHUTTLE/ref \
- *   SHUTTLE/ref/test/test_xof.c SHUTTLE/ref/auxfunc.c SHUTTLE/ref/drng.c \
+ *   SHUTTLE/ref/test/test_xof.c SHUTTLE/ref/sm3xof.c \
  *   SHUTTLE/ref/symmetric.c -DSHUTTLE_MODE=128
- * Build (SHA3): add -DSHA3_MODE and replace drng.c/auxfunc.c with
- * fips202.c.
+ * Build (SHA3): add -DSHA3_MODE and replace sm3xof.c with fips202.c.
  *
  * Exit 0 + "test_xof: PASS" on success; nonzero + a FAIL line otherwise.
  */
@@ -33,7 +32,7 @@
 #if defined(SHA3_MODE)
 #    include "fips202.h"
 #else
-#    include "drng.h"
+#    include "sm3xof.h"
 #endif
 
 #define K                                                               \
@@ -79,25 +78,24 @@ int main(void)
     );
 
 #if !defined(SHA3_MODE)
-    /* ---------------- NGCC_MODE: byte-exact alias of the DRBG
-     * ------------- */
+    /* ---------------- NGCC_MODE: byte-exact alias of sm3xof
+     * -------------- */
     {
         xof_ctx ctx;
-        DRNG_ctx ref;
+        sm3xof_ctx ref;
         uint8_t w_xof256[K], w_ref[K];
         uint8_t w_xof128[K];
 
-        /* xof256_squeeze(K bytes) == get_random_number(K*8 bits). */
         xof256_init(&ctx, seed, sizeof(seed));
         xof256_squeeze(&ctx, w_xof256, K);
 
-        init_random_number(&ref, seed, (unsigned long long)sizeof(seed));
-        get_random_number(&ref, w_ref, (unsigned long long)K * 8u);
+        sm3xof_init(&ref, seed, sizeof(seed));
+        sm3xof_squeeze(&ref, w_ref, K);
 
-        report("xof256 == init_random_number + get_random_number(K*8)",
+        report("xof256 == sm3xof_init + sm3xof_squeeze(K)",
                memcmp(w_xof256, w_ref, K) == 0);
 
-        /* xof128 collapses to the same SM3 DRBG -> identical to xof256. */
+        /* xof128 collapses to the same SM3 XOF -> identical to xof256. */
         xof128_init(&ctx, seed, sizeof(seed));
         xof128_squeeze(&ctx, w_xof128, K);
         report("xof128 == xof256 (NGCC 128/256 collapse)",

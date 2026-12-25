@@ -35,6 +35,7 @@ software is used for any other purposes.
 #include <string.h>
 
 #include "sm3_const.h"
+#include "zeroize.h"
 
 /* off/n below are 64-bit but funnel through size_t; pin the x86-64
  * assumption. */
@@ -335,6 +336,11 @@ int sm3hash_avx2(const unsigned char *const msg[8],
     sm3_avx2_store_digests(state, dg);
     for (int k = 0; k < 8; k++)
         memcpy(digest[k], dg[k], 32);
+    /* The staged final blocks hold the message tail (a whole DRBG state V
+     * for the 55/56-byte inputs of the XOF); leave nothing on the stack. */
+    shuttle_zeroize(fb, sizeof(fb));
+    shuttle_zeroize(dg, sizeof(dg));
+    shuttle_zeroize(state, sizeof(state));
     return XOF_SUCCESS;
 }
 

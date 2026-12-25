@@ -41,8 +41,8 @@ MODES ?= 128 256 512
 # scalar==avx2 byte-exactness with the per-config smod/uint16 readback, and
 # passes all 3 modes.  (test_ntt PASSES on the unsigned modes 256/512 but FAILS
 # mode 128 purely on the readback convention -- so it is dropped here, not run.)
-TESTS ?= t_params test_xof t_reduce test_ntt_avx test_pack test_sampler \
-         test_approx test_samplers test_irs test_rounding test_rans test_sign test_kat
+TESTS ?= t_params test_xof test_sm3xof t_reduce test_ntt_avx test_pack test_sampler \
+         test_approx test_samplers test_irs test_rounding test_rans test_sign test_api_bounds test_kat
 CC    ?= gcc
 
 # Exact NGCC Optimized flags.  -mno-avx512f forces a PURE AVX2
@@ -87,12 +87,9 @@ KAT_XOF  = symmetric.c fips202.c ../ref/drng.c ../ref/auxfunc.c
 # 4-way Keccak.  (Scalar fips202.c already in XOF_SRCS for the constants.)
 NWAY_XOF = symmetric_avx2.c fips202x4.c f1600x4.S
 else
-XOF_SRCS = symmetric.c ../ref/drng.c ../ref/auxfunc.c
-KAT_XOF  = $(XOF_SRCS)
-# N-way (8-way SM3) XOF kernels for the later-step batched refills.  symmetric_avx2.c
-# = the xof*_avx2_* wrappers; drng_avx2.c = the 8-way SM3 Hash-DRBG;
-# auxfunc_avx2.c = the 8-way SM3 core it calls.  (Scalar drng.c/auxfunc.c
-# already in XOF_SRCS for the seeding DRBG.)
+XOF_SRCS = symmetric.c sm3xof.c
+KAT_XOF  = $(XOF_SRCS) ../ref/drng.c ../ref/auxfunc.c
+# N-way (8-way SM3) XOF kernels for the batched refills.
 NWAY_XOF = symmetric_avx2.c drng_avx2.c auxfunc_avx2.c
 endif
 
@@ -117,6 +114,7 @@ endif
 SH_SRCS = \
 't_params=' \
 "test_xof=$(XOF_SRCS)" \
+'test_sm3xof=sm3xof.c ../ref/drng.c' \
 't_reduce=reduce.c' \
 'test_ntt=reduce.c poly_ntt.c' \
 'test_ntt_avx=poly_ntt.c reduce.c' \
@@ -128,6 +126,7 @@ SH_SRCS = \
 'test_rounding=rounding.c reduce.c poly.c poly_ntt.c packing.c rans.c' \
 'test_rans=packing.c poly.c reduce.c rans.c' \
 "test_sign=sign.c polyvec.c sampler.c sampler_u.c irs.c rounding.c packing.c poly.c poly_ntt.c reduce.c rans.c approx_exp.c approx_log.c $(XOF_SRCS)" \
+"test_api_bounds=SIG_AlgorithmInstance.c sign.c polyvec.c sampler.c sampler_u.c irs.c rounding.c packing.c poly.c poly_ntt.c reduce.c rans.c approx_exp.c approx_log.c $(KAT_XOF)" \
 "test_kat=SIG_AlgorithmInstance.c sign.c polyvec.c sampler.c sampler_u.c irs.c rounding.c packing.c poly.c poly_ntt.c reduce.c rans.c approx_exp.c approx_log.c $(KAT_XOF)"
 
 # Per-set NTT vendoring: a case $$m picks $qs; when a
@@ -146,12 +145,12 @@ NTTGEN   = ../tools/ntt
 # of the byte-exactness milestone).  These are the SAME values the ref Makefile
 # records (see ref/Makefile KAT_<m>_<MODE>); byte-exactness is the gate.
 # Re-record in lock-step with ref on any output-changing diff.
-KAT_128_NGCC = 5525731303976652954
-KAT_256_NGCC = 4684222326669620474
-KAT_512_NGCC = 8059965594724964533
-KAT_128_SHA3 = 11439871523140599355
-KAT_256_SHA3 = 8372293911548186006
-KAT_512_SHA3 = 12332646238986233852
+KAT_128_NGCC = 6258197498829781915
+KAT_256_NGCC = 11991019155782000870
+KAT_512_NGCC = 7361983365481547157
+KAT_128_SHA3 = 2607093353052859297
+KAT_256_SHA3 = 13989582351619598660
+KAT_512_SHA3 = 16195005255606960816
 MODELABEL = $(if $(filter SHA3,$(MODE)),SHA3,NGCC)
 
 .PHONY: all check check-kat check-no-avx512 check-refill check-consts sm3-test \
@@ -174,7 +173,7 @@ all:
 	        *polyvec.c*) extra="$$extra $(NWAY_XOF)";; \
 	      esac; \
 	      stats=""; \
-	      case "$$t" in trace_kat) stats="-DTEST_RANS_STATS";; diff_fuzz) stats="-DDIFF_FUZZ_N=$(DIFF_FUZZ_N)";; test_sign) stats="-DSIG_RAW";; esac; \
+	      case "$$t" in trace_kat) stats="-DTEST_RANS_STATS";; diff_fuzz) stats="-DDIFF_FUZZ_N=$(DIFF_FUZZ_N)";; test_sign) stats="-DSIG_RAW -DSHUTTLE_BENCH";; esac; \
 	      $(CC) $(CFLAGS) $$inc $(MODEFLAG) $$stats -DSHUTTLE_MODE=$$m test/$$t.c $$srcs $$extra $(LDLIBS) \
 	        -o $(BINDIR)/$${t}_$${m} || exit 1; \
 	    done; \
@@ -262,11 +261,11 @@ check-consts:
 SM3_AVX2 := -mavx2 -mbmi2
 sm3-test:
 	@mkdir -p $(BINDIR)
-	@$(CC) -O3 -std=c99 -Wall -Wextra $(SM3_AVX2) -I../ref \
+	@$(CC) -O3 -std=c99 -Wall -Wextra $(SM3_AVX2) -I. -I../ref \
 	   test_avx2.c auxfunc_avx2.c ../ref/auxfunc.c -o $(BINDIR)/sm3_test_avx2 2>/dev/null \
 	   && $(BINDIR)/sm3_test_avx2 || echo "sm3-test: build deferred (SM3 sources)"
-	@$(CC) -O3 -std=c99 -Wall -Wextra $(SM3_AVX2) -I../ref \
-	   test_drng_avx2.c drng_avx2.c auxfunc_avx2.c ../ref/drng.c -o $(BINDIR)/sm3_test_drng_avx2 2>/dev/null \
+	@$(CC) -O3 -std=c99 -Wall -Wextra $(SM3_AVX2) -I. -I../ref \
+	   test_drng_avx2.c drng_avx2.c auxfunc_avx2.c sm3xof.c -o $(BINDIR)/sm3_test_drng_avx2 2>/dev/null \
 	   && $(BINDIR)/sm3_test_drng_avx2 || echo "sm3-test(drng): build deferred (SM3 sources)"
 
 # ===================================================================== #

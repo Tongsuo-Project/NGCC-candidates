@@ -58,6 +58,66 @@ RsencodeResult rs_encode(
     const void *const *original_data,
     void **work_data);
 
+/*
+ * ---- Vector Reed-Solomon evaluation over the submitted evaluation domain ----
+ *
+ * The signature core does not use the shard API above.  It commits to the
+ * evaluation of a single degree-<d polynomial over F_{2^(16*RAW_POLY_LEN)} on
+ * the domain
+ *
+ *     L_p = omega^(p mod 51) * g^(p div 51),    omega = g^1285,  g = 2,
+ *
+ * i.e. the first ceil(N / 51) multiplicative cosets of the order-51 subgroup
+ * H = <omega> of GF(2^16)^*.  Every coset cH is handled by one 51-point
+ * Cooley-Tukey NTT (51 = 3 * 17), because
+ *
+ *     f(c * omega^i) = sum_{r<51} a_r * omega^(i r),
+ *     a_r = c^r * sum_t f[r + 51t] * (c^51)^t,
+ *
+ * so the encoding costs O((N/51) * 51 log 51) instead of O(N * d).  Because the
+ * evaluation points lie in the subfield GF(2^16), an F_{2^(16*RAW_POLY_LEN)}
+ * polynomial is evaluated independently on each of its RAW_POLY_LEN GF(2^16)
+ * coefficient lanes, which is what the interleaved `lanes` argument expresses.
+ *
+ * |H| = 51 is chosen to balance the two users of this evaluator: the prover
+ * pays one transform per coset, while the verifier pays ~|H| products per
+ * opened position, so a smaller subgroup trades prover cost for verifier cost.
+ *
+ * This is the single global [N, d] Reed-Solomon code of minimum distance
+ * N - d + 1.  The domain must be documented in full in the specification: a
+ * codeword that is a direct sum of short codes has far smaller minimum
+ * distance, and the commitment layer's knowledge-soundness argument depends on
+ * that distance.
+ *
+ * Buffers hold `lanes` interleaved GF(2^16) lanes: msg[i * lanes + l] is
+ * coefficient i of lane l.  Requires N <= 51 * kEvalMaxCosets and
+ * d <= 51 * kEvalMaxFold.
+ */
+
+/* Evaluate every codeword position 0..N-1. */
+RsencodeResult rs_eval_codeword(
+    uint16_t *out,
+    const uint16_t *msg,
+    unsigned d,
+    unsigned n,
+    unsigned lanes);
+
+/*
+ * Evaluate an arbitrary set of codeword positions.  out[q * lanes + l] holds
+ * the value at pos[q] for lane l; the requested positions need not be sorted
+ * and may repeat.
+ */
+RsencodeResult rs_eval_positions(
+    uint16_t *out,
+    const uint16_t *msg,
+    unsigned d,
+    unsigned lanes,
+    const unsigned *pos,
+    unsigned count);
+
+/* Size of H; a codeword position p names coset p / rs_eval_coset_order(). */
+unsigned rs_eval_coset_order(void);
+
 #ifdef __cplusplus
 }
 #endif

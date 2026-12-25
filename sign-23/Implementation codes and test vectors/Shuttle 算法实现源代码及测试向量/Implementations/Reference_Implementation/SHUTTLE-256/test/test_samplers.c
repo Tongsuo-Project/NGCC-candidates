@@ -73,11 +73,11 @@ static void fill_seed(uint8_t *p, size_t len, uint8_t salt)
 /* ===================== (a) ExpandSeeds ===================== */
 static int test_expand_seeds(void)
 {
-    uint8_t xi[SEEDBYTES];
+    uint8_t xi[SECRETSEEDBYTES];
     uint8_t T1[EXPAND_SEEDS_BYTES], T2[EXPAND_SEEDS_BYTES];
     const uint8_t *seedA, *seedsk, *K;
     int fail = 0;
-    fill_seed(xi, SEEDBYTES, 0x01);
+    fill_seed(xi, SECRETSEEDBYTES, 0x01);
 
     expand_seeds(T1, xi, 1u);
     expand_seeds(T2, xi, 1u);
@@ -108,18 +108,18 @@ static int test_expand_seeds(void)
     {
         uint8_t Kk[CHALLENGESEEDBYTES], rnd[RNDBYTES],
             mu[CHALLENGESEEDBYTES];
-        uint8_t sy1[SEEDBYTES], sy2[SEEDBYTES];
+        uint8_t sy1[SECRETSEEDBYTES], sy2[SECRETSEEDBYTES];
         fill_seed(Kk, CHALLENGESEEDBYTES, 0x11);
         fill_seed(rnd, RNDBYTES, 0x22);
         fill_seed(mu, CHALLENGESEEDBYTES, 0x33);
         expand_signing_seeds(sy1, Kk, rnd, mu, 0u);
         expand_signing_seeds(sy2, Kk, rnd, mu, 0u);
-        if (memcmp(sy1, sy2, SEEDBYTES) != 0) {
+        if (memcmp(sy1, sy2, SECRETSEEDBYTES) != 0) {
             printf("    ExpandSigningSeeds NOT deterministic\n");
             fail = 1;
         }
         expand_signing_seeds(sy2, Kk, rnd, mu, 1u);
-        if (memcmp(sy1, sy2, SEEDBYTES) == 0) {
+        if (memcmp(sy1, sy2, SECRETSEEDBYTES) == 0) {
             printf("    ExpandSigningSeeds kappa has no effect\n");
             fail = 1;
         }
@@ -332,13 +332,13 @@ static int test_sample_c(void)
 static int test_sample_y(void)
 {
     static poly y1[KVEC], y2[KVEC];
-    uint8_t seedY[SEEDBYTES];
+    uint8_t seedY[SECRETSEEDBYTES];
     int fail = 0, p, i;
     long double e2 = 0.0L, mean = 0.0L;
     long cnt = 0;
     int mn = 1 << 30, mx = -(1 << 30);
 
-    fill_seed(seedY, SEEDBYTES, 0x88);
+    fill_seed(seedY, SECRETSEEDBYTES, 0x88);
     sample_y(y1, seedY);
     sample_y(y2, seedY);
     if (memcmp(y1, y2, sizeof(y1)) != 0) {
@@ -390,12 +390,12 @@ static int test_sample_y(void)
  * gauss_stream_chunk batch path. */
 static int test_batch_eq_scalar(void)
 {
-    uint8_t seedY[SEEDBYTES];
+    uint8_t seedY[SECRETSEEDBYTES];
     const size_t wy = (size_t)KVEC * N / XOF_STREAMS;
     int32_t *batch = (int32_t *)malloc(wy * sizeof(int32_t));
     int32_t *scal = (int32_t *)malloc(wy * sizeof(int32_t));
     int fail = 0;
-    fill_seed(seedY, SEEDBYTES, 0x99);
+    fill_seed(seedY, SECRETSEEDBYTES, 0x99);
     if (!batch || !scal) {
         printf("    OOM\n");
         free(batch);

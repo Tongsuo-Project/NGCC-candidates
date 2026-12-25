@@ -48,11 +48,21 @@
 #    define crypto_sign_signature_rnd SHUTTLE_NAMESPACE(signature_rnd)
 #    define shuttle_last_keygen_attempts \
         SHUTTLE_NAMESPACE(last_keygen_attempts)
+#    define shuttle_last_sign_attempts \
+        SHUTTLE_NAMESPACE(last_sign_attempts)
 
-/* ---- unified XOF wrappers (symmetric.{c,h}, xof.h) ---- */
+/* ---- unified XOF wrappers (symmetric.{c,h}, xof.h, sm3xof.{c,h}) ---- */
+#    define sm3xof_init SHUTTLE_NAMESPACE(sm3xof_init)
+#    define sm3xof_init_parts SHUTTLE_NAMESPACE(sm3xof_init_parts)
+#    define sm3xof_squeeze SHUTTLE_NAMESPACE(sm3xof_squeeze)
+#    define sm3xof_avx2_init SHUTTLE_NAMESPACE(sm3xof_avx2_init)
+#    define sm3xof_avx2_squeeze SHUTTLE_NAMESPACE(sm3xof_avx2_squeeze)
+#    define sm3xof_avx512_init SHUTTLE_NAMESPACE(sm3xof_avx512_init)
+#    define sm3xof_avx512_squeeze SHUTTLE_NAMESPACE(sm3xof_avx512_squeeze)
 #    define xof128_init SHUTTLE_NAMESPACE(xof128_init)
 #    define xof128_squeeze SHUTTLE_NAMESPACE(xof128_squeeze)
 #    define xof256_init SHUTTLE_NAMESPACE(xof256_init)
+#    define xof256_init_parts SHUTTLE_NAMESPACE(xof256_init_parts)
 #    define xof256_squeeze SHUTTLE_NAMESPACE(xof256_squeeze)
 /* ---- AVX2/AVX512 lane-batched XOF variants (symmetric_avx{2,512}.c) ----
  */

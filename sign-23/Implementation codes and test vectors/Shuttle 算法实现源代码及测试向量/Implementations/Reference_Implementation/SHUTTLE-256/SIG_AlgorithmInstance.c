@@ -51,6 +51,7 @@ software is used for any other purposes.
 #include "params.h"  /* CRYPTO_*BYTES, SEEDBYTES, LAMBDA */
 #include "polyvec.h" /* RNDBYTES */
 #include "rans.h"    /* SIG_RAW_PACKED_BYTES / SIG_PACKED_BYTES */
+#include "zeroize.h"
 
 /* The realized signature length depends on the compiled packing path:
  *  - RAW milestone (-DSIG_RAW): fixed SIG_RAW_PACKED_BYTES (larger; the
@@ -65,10 +66,11 @@ software is used for any other purposes.
 #endif
 
 /* sign.c primitives.  The xi/rnd-driven variants let this adapter inject
- * the DRBG-drawn randomness (the plain crypto_sign_keypair / _signature
- * use a zeroed seed and are only for the standalone NIST path). */
+ * the DRBG-drawn randomness (the standalone crypto_sign_keypair draws OS
+ * randomness directly, while crypto_sign_signature signs
+ * deterministically). */
 int crypto_sign_keypair_xi(unsigned char *pk, unsigned char *sk,
-                           const unsigned char xi[SEEDBYTES]);
+                           const unsigned char xi[SECRETSEEDBYTES]);
 int crypto_sign_signature_rnd(unsigned char *sig, size_t *siglen,
                               const unsigned char *m, size_t mlen,
                               const unsigned char *sk,
@@ -106,15 +108,21 @@ unsigned long long sig_get_sn_len_bytes()
 int sig_keygen(unsigned char *pk, unsigned long long *pk_len_bytes,
                unsigned char *sk, unsigned long long *sk_len_bytes)
 {
-    unsigned char xi[SEEDBYTES];
+    unsigned char xi[SECRETSEEDBYTES];
     int rc;
-    /* Draw xi (lambda bits = SEEDBYTES bytes) from the seeded DRBG. */
+    if (pk == NULL || pk_len_bytes == NULL || sk == NULL ||
+        sk_len_bytes == NULL)
+        return -2;
+    /* Draw xi (2*lambda bits = SECRETSEEDBYTES bytes) from the DRBG. */
     if (get_random_number(&drng_algorithm, xi,
-                          (unsigned long long)SEEDBYTES * 8) != 0)
+                          (unsigned long long)SECRETSEEDBYTES * 8) != 0) {
+        shuttle_zeroize(xi, sizeof xi);
         return -10;
+    }
     rc = crypto_sign_keypair_xi(pk, sk, xi);
+    shuttle_zeroize(xi, sizeof xi);
     if (rc != 0)
-        return rc; /* propagate the (negative) keygen error code */
+        return rc;
     *pk_len_bytes = (unsigned long long)CRYPTO_PUBLICKEYBYTES;
     *sk_len_bytes = (unsigned long long)CRYPTO_SECRETKEYBYTES;
     return 0;
@@ -127,17 +135,24 @@ int sig_sign(unsigned char *sk, unsigned long long sk_len_bytes,
     unsigned char rnd[RNDBYTES];
     size_t siglen = 0;
     int rc;
-    (void)
-        sk_len_bytes; /* fixed by CRYPTO_SECRETKEYBYTES; not re-checked */
+    if (sk == NULL || sn == NULL || sn_len_bytes == NULL ||
+        (m_len_bytes != 0 && m == NULL) ||
+        sk_len_bytes != (unsigned long long)CRYPTO_SECRETKEYBYTES)
+        return -2;
+    if (m_len_bytes > (unsigned long long)((size_t)-1))
+        return -4;
     /* Hedged signing: draw rnd (RNDBYTES) from the DRBG.  For a purely
      * deterministic KAT one would zero rnd instead; the byte schedule
      * (xi for KeyGen, then rnd for each Sign) is pinned per MODE.
      */
     if (get_random_number(&drng_algorithm, rnd,
-                          (unsigned long long)RNDBYTES * 8) != 0)
+                          (unsigned long long)RNDBYTES * 8) != 0) {
+        shuttle_zeroize(rnd, sizeof rnd);
         return -10;
+    }
     rc = crypto_sign_signature_rnd(sn, &siglen, m, (size_t)m_len_bytes, sk,
                                    rnd);
+    shuttle_zeroize(rnd, sizeof rnd);
     if (rc != 0)
         return rc;
     *sn_len_bytes = (unsigned long long)siglen;
@@ -149,12 +164,16 @@ int sig_verify(unsigned char *pk, unsigned long long pk_len_bytes,
                unsigned char *m, unsigned long long m_len_bytes)
 {
     int rc;
-    (void)
-        pk_len_bytes; /* fixed by CRYPTO_PUBLICKEYBYTES; not re-checked */
+    if (pk == NULL || sn == NULL || (m_len_bytes != 0 && m == NULL) ||
+        pk_len_bytes != (unsigned long long)CRYPTO_PUBLICKEYBYTES)
+        return -1;
+    if (sn_len_bytes != SHUTTLE_SIG_LEN ||
+        m_len_bytes > (unsigned long long)((size_t)-1))
+        return -2;
     rc = crypto_sign_verify(sn, (size_t)sn_len_bytes, m,
                             (size_t)m_len_bytes, pk);
     /* Contract: 0 valid, -1 invalid, -2..-99 other error.
-     * crypto_sign_verify already returns exactly 0 / -1 / -2 / -4, so
+     * crypto_sign_verify already returns exactly 0 / -1 / -2, so
      * forward verbatim. */
     return rc;
 }

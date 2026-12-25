@@ -47,7 +47,7 @@ int main(int argc, char **argv)
     }
 #else
     static poly y[KVEC];
-    uint8_t seed[SEEDBYTES];
+    uint8_t seed[SECRETSEEDBYTES];
     const char *name = "sample_y";
     for (i = 0; i < M; i++) {
         for (k = 0; k < sizeof seed; k++)

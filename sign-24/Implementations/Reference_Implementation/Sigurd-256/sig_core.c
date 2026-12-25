@@ -48,9 +48,25 @@ static void sig_abort(const char *message)
 }
 
 
+int sig_drng_bytes(unsigned char *out, size_t len)
+{
+    int rc;
+#if defined(__GNUC__) || defined(__clang__)
+    static char g_drng_lock = 0;
+    while (__atomic_test_and_set(&g_drng_lock, __ATOMIC_ACQUIRE))
+    {
+    }
+    rc = get_random_number(&drng_algorithm, out, (unsigned long long)len * 8ULL);
+    __atomic_clear(&g_drng_lock, __ATOMIC_RELEASE);
+#else
+    rc = get_random_number(&drng_algorithm, out, (unsigned long long)len * 8ULL);
+#endif
+    return rc;
+}
+
 static void sig_get_random_bytes(unsigned char *out, size_t len)
 {
-    if (get_random_number(&drng_algorithm, out, (unsigned long long)len * 8ULL) != 0)
+    if (sig_drng_bytes(out, len) != 0)
     {
         sig_abort("ERROR: get_random_number failed");
     }
@@ -331,11 +347,12 @@ void generate_y(unsigned long y[embded_num], unsigned long e[M], unsigned long H
     for (i = 0; i < embded_num; ++i)
     {
         int j;
-        y[i] = 0;
+        unsigned long acc = 0UL;
         for (j = 0; j < M; ++j)
         {
-            y[i] = (y[i] + H[i][j] * e[j]) % 2u;
+            acc ^= (H[i][j] & e[j]);
         }
+        y[i] = acc & 1UL;
     }
 }
 
@@ -382,6 +399,14 @@ static unsigned char *derive_xof_bytes(const char *label, const unsigned char *m
 static uint16_t load_u16_be(const unsigned char *bytes)
 {
     return (uint16_t)(((uint16_t)bytes[0] << 8) | (uint16_t)bytes[1]);
+}
+
+static void store_u32_le(unsigned char out[4], uint32_t value)
+{
+    out[0] = (unsigned char)(value & 0xFFu);
+    out[1] = (unsigned char)((value >> 8) & 0xFFu);
+    out[2] = (unsigned char)((value >> 16) & 0xFFu);
+    out[3] = (unsigned char)((value >> 24) & 0xFFu);
 }
 
 static void fill_random_raw_poly(RawGF2EX *poly)
@@ -447,11 +472,18 @@ void random_e(unsigned long e[M], const unsigned char seed[SEED_BYTES])
     unsigned char *stream = derive_xof_bytes(SIG_XOF_LABEL_E, seed, SEED_BYTES, (unsigned long long)(M / 6) * 16ULL);
     int i;
 
-    memset(e, 0, sizeof(unsigned long) * M);
     for (i = 0; i < M / 6; ++i)
     {
-        uint16_t rnd = load_u16_be(stream + ((size_t)i * 2u));
-        e[i * 6 + (rnd % 6u)] = 1;
+        uint32_t rnd = (uint32_t)load_u16_be(stream + ((size_t)i * 2u));
+        uint32_t q = (rnd * 0xAAABu) >> 18;
+        uint32_t sel = rnd - (q * 6u);
+        uint32_t offset;
+        for (offset = 0u; offset < 6u; ++offset)
+        {
+            uint32_t diff = sel ^ offset;
+            uint32_t is_match = 1u ^ ((diff | (0u - diff)) >> 31);
+            e[i * 6 + (int)offset] = (unsigned long)is_match;
+        }
     }
     free(stream);
 }
@@ -467,10 +499,7 @@ void embed_e_raw(RawGF2EX e_hat_prime_raw[N_PRIME_LEN], const unsigned long e[M]
         memset(e_hat_prime_raw[col].coeffs, 0, sizeof(e_hat_prime_raw[col].coeffs));
         for (offset = 0; offset < 6; ++offset)
         {
-            if (e[col * 6 + offset] != 0u)
-            {
-                e_hat_prime_raw[col].coeffs[offset] = 1;
-            }
+            e_hat_prime_raw[col].coeffs[offset] = (uint16_t)(e[col * 6 + offset] & 1UL);
         }
     }
     for (col = COLS; col < N_PRIME_LEN; ++col)
@@ -563,10 +592,7 @@ void sig_build_public_state_direct(const unsigned char H_seed[SEED_BYTES], const
                     int col_offset = col % 6;
                     H_hat_raw[row_block][col_block].coeffs[5 - col_offset] |= (uint16_t)(1u << row_bit);
                 }
-                if (e_bits[col] != 0u)
-                {
-                    y_bits[row] ^= 1u;
-                }
+                y_bits[row] ^= (e_bits[col] & 1UL);
             }
             ++bit_index;
         }
@@ -1781,10 +1807,32 @@ void Prover(ProverWorkspace *ws, const unsigned char *message, size_t message_le
 
     ProverPolynomialResponse_Final_Raw(ws->G_coeffs_raw, COLS, e_hat_prime_raw, ws->v_hat_prime_raw, ws->f_coeffs_raw, ws->tau_vec_raw, e_hat_prime_raw + TAIL_POLY_OFFSET, ws->v_hat_prime_raw + TAIL_POLY_OFFSET, zeta_raw);
 
-    sig_hash_ctx_copy(&ws->sha_ctx, &ws->message_prefix_ctx);
-    sig_hash_ctx_update(&ws->sha_ctx, ws->fs_value_polyres, HASH_DIGEST_LENGTH);
-    sig_hash_ctx_update(&ws->sha_ctx, (const unsigned char *)ws->G_coeffs_raw, sizeof(ws->G_coeffs_raw));
-    sig_hash_ctx_final(&ws->sha_ctx, ws->fs_value_mask);
+    {
+        unsigned char nonce_le[MASK_NONCE_BYTES] = {0, 0, 0, 0};
+        size_t mask_base_len;
+        uint32_t nonce = 0;
+
+        sig_hash_ctx_copy(&ws->sha_ctx, &ws->message_prefix_ctx);
+        sig_hash_ctx_update(&ws->sha_ctx, ws->fs_value_polyres, HASH_DIGEST_LENGTH);
+        sig_hash_ctx_update(&ws->sha_ctx, (const unsigned char *)ws->G_coeffs_raw, sizeof(ws->G_coeffs_raw));
+        mask_base_len = ws->sha_ctx.len;
+        sig_hash_ctx_update(&ws->sha_ctx, nonce_le, MASK_NONCE_BYTES);
+        for (;;)
+        {
+            store_u32_le(ws->sha_ctx.buf + mask_base_len, nonce);
+            sig_hash_ctx_final(&ws->sha_ctx, ws->fs_value_mask);
+            if ((ws->fs_value_mask[0] & MASK_GRIND_TOP_BYTE_MASK) == 0u)
+            {
+                break;
+            }
+            if (nonce == 0xFFFFFFFFu)
+            {
+                sig_abort("ERROR: mask grinding nonce exhausted");
+            }
+            ++nonce;
+        }
+        ws->mask_nonce = nonce;
+    }
 
     hash_to_rand_Mask(delta_raw, ws->fs_value_mask);
     Masking_Setup_Raw(delta_raw, e_hat_prime_raw, ws->v_hat_prime_raw, ws->w_hat_prime_raw);
@@ -1803,6 +1851,7 @@ void Prover(ProverWorkspace *ws, const unsigned char *message, size_t message_le
     outputs->p_poly_interactive_ptr = ws->p_poly_interactive;
     outputs->rv_out_interactive_ptr = ws->rv_out_interactive;
     outputs->G_coeffs_raw_ptr = ws->G_coeffs_raw;
+    outputs->mask_nonce = ws->mask_nonce;
     outputs->w_hat_prime_raw_ptr = ws->w_hat_prime_raw;
     outputs->commitment_open_hashes_ptr = ws->commitment_open_hashes;
     outputs->commitment_open_hash_count = ws->commitment_open_hash_count;
@@ -1815,7 +1864,7 @@ void Prover(ProverWorkspace *ws, const unsigned char *message, size_t message_le
  * transcript fields, then verifies Merkle openings, interactive equations, and
  * the final polynomial response.
  */
-int Verifier(VerifierWorkspace *ws, const unsigned char *message, size_t message_len, unsigned char fs_commitment_input[FS_COMMITMENT_INPUT_BYTES], RawGF2EX H_hat_raw[ROWS][COLS], uint16_t y_hat_prime_raw[ROWS], const RawGF2EX *e_eval_commit, const RawGF2EX *v_eval_commit, const unsigned char root_hash[total_groups][HASH_DIGEST_LENGTH], const RawGF2EX p_poly_interactive[SIGMA_REPETITIONS], const RawGF2EX rv_out_interactive[SIGMA_REPETITIONS], const RawGF2EX G_coeffs_raw[6], const RawGF2EX w_hat_prime_raw[N_PRIME_LEN], const unsigned char commitment_open_hashes[MERKLE_MAX_PROOF_HASHES][HASH_DIGEST_LENGTH], size_t commitment_open_hash_count, RawGF2EX e_hat_encoded_commitment_open_output[opennum], RawGF2EX *z_commit, RawGF2EX *delta_raw, RawGF2EX *vc_poly_challenge_raw, RawGF2EX *vc_verifier_check_raw)
+int Verifier(VerifierWorkspace *ws, const unsigned char *message, size_t message_len, unsigned char fs_commitment_input[FS_COMMITMENT_INPUT_BYTES], RawGF2EX H_hat_raw[ROWS][COLS], uint16_t y_hat_prime_raw[ROWS], const RawGF2EX *e_eval_commit, const RawGF2EX *v_eval_commit, const unsigned char root_hash[total_groups][HASH_DIGEST_LENGTH], const RawGF2EX p_poly_interactive[SIGMA_REPETITIONS], const RawGF2EX rv_out_interactive[SIGMA_REPETITIONS], const RawGF2EX G_coeffs_raw[6], uint32_t mask_nonce, const RawGF2EX w_hat_prime_raw[N_PRIME_LEN], const unsigned char commitment_open_hashes[MERKLE_MAX_PROOF_HASHES][HASH_DIGEST_LENGTH], size_t commitment_open_hash_count, RawGF2EX e_hat_encoded_commitment_open_output[opennum], RawGF2EX *z_commit, RawGF2EX *delta_raw, RawGF2EX *vc_poly_challenge_raw, RawGF2EX *vc_verifier_check_raw)
 {
     uint16_t (*rand_challenges)[ROWS];
     uint16_t zeta_raw = 0;
@@ -1857,10 +1906,20 @@ int Verifier(VerifierWorkspace *ws, const unsigned char *message, size_t message
 
     hash_to_rand_PolyRes(ws->tau_vec_raw, &zeta_raw, ws->fs_value_polyres);
 
-    sig_hash_ctx_copy(&ws->sha_ctx, &ws->message_prefix_ctx);
-    sig_hash_ctx_update(&ws->sha_ctx, ws->fs_value_polyres, HASH_DIGEST_LENGTH);
-    sig_hash_ctx_update(&ws->sha_ctx, (const unsigned char *)G_coeffs_raw, 6 * sizeof(RawGF2EX));
-    sig_hash_ctx_final(&ws->sha_ctx, ws->fs_value_mask);
+    {
+        unsigned char nonce_le[MASK_NONCE_BYTES];
+
+        store_u32_le(nonce_le, mask_nonce);
+        sig_hash_ctx_copy(&ws->sha_ctx, &ws->message_prefix_ctx);
+        sig_hash_ctx_update(&ws->sha_ctx, ws->fs_value_polyres, HASH_DIGEST_LENGTH);
+        sig_hash_ctx_update(&ws->sha_ctx, (const unsigned char *)G_coeffs_raw, 6 * sizeof(RawGF2EX));
+        sig_hash_ctx_update(&ws->sha_ctx, nonce_le, MASK_NONCE_BYTES);
+        sig_hash_ctx_final(&ws->sha_ctx, ws->fs_value_mask);
+        if ((ws->fs_value_mask[0] & MASK_GRIND_TOP_BYTE_MASK) != 0u)
+        {
+            return 0;
+        }
+    }
 
     hash_to_rand_Mask(delta_raw, ws->fs_value_mask);
 
@@ -1902,6 +1961,12 @@ int sig_run_self_test(void)
             return rc;
         }
         rs_tables_ready = 1;
+    }
+    ensure_zero_merkle_cache();
+    {
+        RawGF2EX polydef_init[7];
+        get_polydef_cached(polydef_init);
+        (void)polydef_init;
     }
     return 0;
 }

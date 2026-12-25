@@ -33,7 +33,7 @@ GAUSS_BATCH = 32
 def build(mode):
     binp = os.path.join(HERE, "sampler_oracle_%d" % mode)
     srcs = ["sampler.c", "sampler_u.c", "approx_log.c", "approx_exp.c",
-            "reduce.c", "symmetric.c", "drng.c", "auxfunc.c"]
+            "reduce.c", "symmetric.c", "sm3xof.c"]
     cmd = ["gcc", "-O2", "-std=c99", "-I" + REF, "-I" + TOOLS,
            "-DDISABLE_NAMESPACE=1", "-DSHUTTLE_MODE=%d" % mode,
            os.path.join(HERE, "sampler_oracle.c")]

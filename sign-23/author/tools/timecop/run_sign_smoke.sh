@@ -4,8 +4,8 @@
 # randomness undefined (tools/dudect/timecop_smoke.c) and runs one
 # keygen+sign+verify under the patched variable-latency Memcheck. GATE = the
 # KyberSlash property: FAIL iff any secret operand reaches a variable-latency
-# instruction. Secret-dependent control flow is out of scope (owned by ct_scan +
-# dudect-sign); the branchless-CT cmov idioms (Memcheck:Cond) are suppressed via
+# instruction. Secret-dependent branches and addresses are gated separately by
+# tools/ct_taint.py; Memcheck:Cond reports are suppressed here via
 # shuttle-ct.supp.
 #
 #   ref     scalar reference  -- runnable under Valgrind.

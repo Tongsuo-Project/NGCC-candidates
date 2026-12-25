@@ -40,26 +40,6 @@ static uint16_t gf_exp_table[(1u << 16) - 1u];
 static int gf_tables_ready = 0;
 static int rs_tables_ready = 0;
 
-/*
- * Scratch object reused by the reference Reed-Solomon wrapper.
- * RS_encode() repacks RawGF2EX arrays into shard-major uint16_t buffers before
- * calling rs_encode(); this cache avoids reallocating those buffers for every
- * commitment.
- */
-typedef struct
-{
-    unsigned total_elements;
-    unsigned elements_per_block;
-    unsigned k;
-    unsigned recovery_block_count;
-    unsigned work_count;
-    uint16_t *original_buffer;
-    const void **original_ptrs;
-    uint16_t *work_storage;
-    void **work_ptrs;
-} RSWorkspace;
-
-static RSWorkspace g_rs_workspace;
 
 static void sig_abort(const char *message)
 {
@@ -67,19 +47,26 @@ static void sig_abort(const char *message)
     abort();
 }
 
-static void *sig_malloc_zero(size_t bytes)
+
+int sig_drng_bytes(unsigned char *out, size_t len)
 {
-    void *ptr = calloc(1u, bytes);
-    if (ptr == NULL)
+    int rc;
+#if defined(__GNUC__) || defined(__clang__)
+    static char g_drng_lock = 0;
+    while (__atomic_test_and_set(&g_drng_lock, __ATOMIC_ACQUIRE))
     {
-        sig_abort("ERROR: allocation failed");
     }
-    return ptr;
+    rc = get_random_number(&drng_algorithm, out, (unsigned long long)len * 8ULL);
+    __atomic_clear(&g_drng_lock, __ATOMIC_RELEASE);
+#else
+    rc = get_random_number(&drng_algorithm, out, (unsigned long long)len * 8ULL);
+#endif
+    return rc;
 }
 
 static void sig_get_random_bytes(unsigned char *out, size_t len)
 {
-    if (get_random_number(&drng_algorithm, out, (unsigned long long)len * 8ULL) != 0)
+    if (sig_drng_bytes(out, len) != 0)
     {
         sig_abort("ERROR: get_random_number failed");
     }
@@ -360,11 +347,12 @@ void generate_y(unsigned long y[embded_num], unsigned long e[M], unsigned long H
     for (i = 0; i < embded_num; ++i)
     {
         int j;
-        y[i] = 0;
+        unsigned long acc = 0UL;
         for (j = 0; j < M; ++j)
         {
-            y[i] = (y[i] + H[i][j] * e[j]) % 2u;
+            acc ^= (H[i][j] & e[j]);
         }
+        y[i] = acc & 1UL;
     }
 }
 
@@ -411,6 +399,14 @@ static unsigned char *derive_xof_bytes(const char *label, const unsigned char *m
 static uint16_t load_u16_be(const unsigned char *bytes)
 {
     return (uint16_t)(((uint16_t)bytes[0] << 8) | (uint16_t)bytes[1]);
+}
+
+static void store_u32_le(unsigned char out[4], uint32_t value)
+{
+    out[0] = (unsigned char)(value & 0xFFu);
+    out[1] = (unsigned char)((value >> 8) & 0xFFu);
+    out[2] = (unsigned char)((value >> 16) & 0xFFu);
+    out[3] = (unsigned char)((value >> 24) & 0xFFu);
 }
 
 static void fill_random_raw_poly(RawGF2EX *poly)
@@ -476,11 +472,18 @@ void random_e(unsigned long e[M], const unsigned char seed[SEED_BYTES])
     unsigned char *stream = derive_xof_bytes(SIG_XOF_LABEL_E, seed, SEED_BYTES, (unsigned long long)(M / 6) * 16ULL);
     int i;
 
-    memset(e, 0, sizeof(unsigned long) * M);
     for (i = 0; i < M / 6; ++i)
     {
-        uint16_t rnd = load_u16_be(stream + ((size_t)i * 2u));
-        e[i * 6 + (rnd % 6u)] = 1;
+        uint32_t rnd = (uint32_t)load_u16_be(stream + ((size_t)i * 2u));
+        uint32_t q = (rnd * 0xAAABu) >> 18;
+        uint32_t sel = rnd - (q * 6u);
+        uint32_t offset;
+        for (offset = 0u; offset < 6u; ++offset)
+        {
+            uint32_t diff = sel ^ offset;
+            uint32_t is_match = 1u ^ ((diff | (0u - diff)) >> 31);
+            e[i * 6 + (int)offset] = (unsigned long)is_match;
+        }
     }
     free(stream);
 }
@@ -496,10 +499,7 @@ void embed_e_raw(RawGF2EX e_hat_prime_raw[N_PRIME_LEN], const unsigned long e[M]
         memset(e_hat_prime_raw[col].coeffs, 0, sizeof(e_hat_prime_raw[col].coeffs));
         for (offset = 0; offset < 6; ++offset)
         {
-            if (e[col * 6 + offset] != 0u)
-            {
-                e_hat_prime_raw[col].coeffs[offset] = 1;
-            }
+            e_hat_prime_raw[col].coeffs[offset] = (uint16_t)(e[col * 6 + offset] & 1UL);
         }
     }
     for (col = COLS; col < N_PRIME_LEN; ++col)
@@ -592,10 +592,7 @@ void sig_build_public_state_direct(const unsigned char H_seed[SEED_BYTES], const
                     int col_offset = col % 6;
                     H_hat_raw[row_block][col_block].coeffs[5 - col_offset] |= (uint16_t)(1u << row_bit);
                 }
-                if (e_bits[col] != 0u)
-                {
-                    y_bits[row] ^= 1u;
-                }
+                y_bits[row] ^= (e_bits[col] & 1UL);
             }
             ++bit_index;
         }
@@ -623,132 +620,36 @@ uint16_t random_zeta_raw(void)
     return sig_random_u16();
 }
 
-static unsigned round_up_multiple(unsigned value, unsigned multiple)
-{
-    unsigned rem;
-
-    if (multiple == 0u)
-    {
-        return value;
-    }
-    rem = value % multiple;
-    return rem ? (value + multiple - rem) : value;
-}
 
 /*
- * Reed-Solomon encode the N' input blocks into the N transmitted blocks.
+ * Reed-Solomon encode the N' committed values into the N codeword positions.
  *
- * RawGF2EX coefficients are interleaved into 32 logical chunks so the generic
- * GF(2^16) encoder can process all coefficients with a fixed shard layout.
- * The current tail-expanded parameters usually use the scalar fallback inside
- * rsencode.c rather than the retained historical fixed transform.
+ * The codeword is the evaluation of one degree-<N' polynomial over
+ * F_{2^(16*RAW_POLY_LEN)} on the fixed domain
+ *
+ *     L_p = omega^(p mod 51) * g^(p div 51),    omega = g^1285,  g = 2,
+ *
+ * truncated to the first N points.  rs_eval_codeword() implements this lane-wise
+ * over the RAW_POLY_LEN GF(2^16) coefficient lanes, with one 51-point
+ * Cooley-Tukey NTT per coset; see rsencode.h.
+ *
+ * This must stay a single global [N, N'] Reed-Solomon code of minimum distance
+ * N - N' + 1.  Splitting the committed vector into independently encoded chunks
+ * collapses the code distance, and the commitment layer's knowledge-soundness
+ * argument depends on that distance.
  */
+typedef char rs_encode_layout_must_be_packed[
+    (sizeof(RawGF2EX) == (size_t)RAW_POLY_LEN * sizeof(uint16_t)) ? 1 : -1];
+
 void RS_encode(RawGF2EX e_hat_encoded[N], const RawGF2EX e_hat_prime[N_PRIME_LEN])
 {
-    const unsigned logical_input_size = N_PRIME_LEN;
-    const unsigned padded_n_logical = round_up_multiple(logical_input_size, 32u);
-    const unsigned chunk_count = 32u;
-    const unsigned symbols_per_chunk = padded_n_logical / chunk_count;
-    const uint64_t buffer_bytes = RAW_POLY_LEN * 64u;
-    const unsigned elements_per_block = (unsigned)(buffer_bytes / sizeof(uint16_t));
-    const unsigned k = symbols_per_chunk;
-    const unsigned recovery_block_count = SIG512_RS_RATE_FACTOR * k;
-    const unsigned work_count = rs_encode_work_count(k, recovery_block_count);
-    unsigned chunk;
-    unsigned block;
-    RsencodeResult result;
-
-    if (!rs_tables_ready)
+    if (rs_eval_codeword((uint16_t *)e_hat_encoded,
+                         (const uint16_t *)e_hat_prime,
+                         (unsigned)N_PRIME_LEN,
+                         (unsigned)N,
+                         (unsigned)RAW_POLY_LEN) != Rsencode_Success)
     {
-        if (rs_init() != Rsencode_Success)
-        {
-            sig_abort("ERROR: rs_init failed");
-        }
-        rs_tables_ready = 1;
-    }
-
-    if (g_rs_workspace.original_buffer == NULL)
-    {
-        g_rs_workspace.total_elements = padded_n_logical * RAW_POLY_LEN;
-        g_rs_workspace.elements_per_block = elements_per_block;
-        g_rs_workspace.k = k;
-        g_rs_workspace.recovery_block_count = recovery_block_count;
-        g_rs_workspace.work_count = work_count;
-        g_rs_workspace.original_buffer = (uint16_t *)sig_malloc_zero((size_t)k * elements_per_block * sizeof(uint16_t));
-        g_rs_workspace.original_ptrs = (const void **)sig_malloc_zero((size_t)k * sizeof(void *));
-        g_rs_workspace.work_storage = (uint16_t *)sig_malloc_zero((size_t)work_count * elements_per_block * sizeof(uint16_t));
-        g_rs_workspace.work_ptrs = (void **)sig_malloc_zero((size_t)work_count * sizeof(void *));
-    }
-    else if (g_rs_workspace.total_elements != padded_n_logical * RAW_POLY_LEN ||
-             g_rs_workspace.elements_per_block != elements_per_block ||
-             g_rs_workspace.k != k ||
-             g_rs_workspace.recovery_block_count != recovery_block_count ||
-             g_rs_workspace.work_count != work_count)
-    {
-        sig_abort("ERROR: RS workspace does not match current parameters");
-    }
-
-    for (chunk = 0; chunk < chunk_count; ++chunk)
-    {
-        unsigned lane_base = chunk * RAW_POLY_LEN;
-        for (block = 0; block < symbols_per_chunk; ++block)
-        {
-            unsigned logical_index = chunk * symbols_per_chunk + block;
-            if (logical_index < logical_input_size)
-            {
-                int coeff;
-                for (coeff = 0; coeff < RAW_POLY_LEN; ++coeff)
-                {
-                    g_rs_workspace.original_buffer[(size_t)block * elements_per_block + lane_base + (unsigned)coeff] =
-                        e_hat_prime[logical_index].coeffs[coeff];
-                }
-            }
-            else
-            {
-                int coeff;
-                for (coeff = 0; coeff < RAW_POLY_LEN; ++coeff)
-                {
-                    g_rs_workspace.original_buffer[(size_t)block * elements_per_block + lane_base + (unsigned)coeff] = 0u;
-                }
-            }
-        }
-    }
-    for (block = 0; block < k; ++block)
-    {
-        g_rs_workspace.original_ptrs[block] = (const void *)(g_rs_workspace.original_buffer + (size_t)block * elements_per_block);
-    }
-    for (block = 0; block < work_count; ++block)
-    {
-        g_rs_workspace.work_ptrs[block] = (void *)(g_rs_workspace.work_storage + (size_t)block * elements_per_block);
-    }
-
-    result = rs_encode(buffer_bytes, k, recovery_block_count, work_count, g_rs_workspace.original_ptrs, g_rs_workspace.work_ptrs);
-    if (result != Rsencode_Success)
-    {
-        sig_abort("ERROR: rs_encode failed");
-    }
-
-    {
-        const unsigned logical_output_size = N;
-        for (chunk = 0; chunk < chunk_count; ++chunk)
-        {
-            unsigned lane_base = chunk * RAW_POLY_LEN;
-            unsigned recovery;
-
-            for (recovery = 0; recovery < recovery_block_count; ++recovery)
-            {
-                unsigned logical_index = chunk * recovery_block_count + recovery;
-                if (logical_index < logical_output_size)
-                {
-                    int coeff;
-                    for (coeff = 0; coeff < RAW_POLY_LEN; ++coeff)
-                    {
-                        e_hat_encoded[logical_index].coeffs[coeff] =
-                            g_rs_workspace.work_storage[(size_t)recovery * elements_per_block + lane_base + (unsigned)coeff];
-                    }
-                }
-            }
-        }
+        sig_abort("ERROR: rs_eval_codeword failed");
     }
 }
 
@@ -1696,16 +1597,49 @@ static void hash_to_rand_commitment(RawGF2EX *z_commit, const unsigned char hash
     free(stream);
 }
 
+/* Reserved 16-bit words for the nonzero-gamma rejection loop; eight tries
+ * exhaust with probability 2^-128. */
+#define GAMMA_SAMPLE_TRIES 8u
+
+/*
+ * Sample the interactive-check challenges (r_s, gamma_s) from the Fiat-Shamir
+ * stream.
+ *
+ * gamma_s masks the reserved interactive tail slot in the published response,
+ * p_poly_s = p1 + p0 + gamma_s * e'_slot, so gamma_s = 0 would publish the
+ * unmasked response and leak a public-challenge linear combination of the
+ * embedded syndrome.  Rejecting zero keeps every gamma_s nonzero, for which
+ * gamma_s * e'_slot stays uniform and masks p1 completely.  Only gamma_s needs
+ * this filter: the r_s entries are used additively, where a zero merely drops
+ * one term.  Signer and verifier consume the same words in the same order.
+ */
 static void hash_to_rand_InterCheck(uint16_t rand_challenges[SIGMA_REPETITIONS][ROWS], uint16_t gamma_vec[SIGMA_REPETITIONS], const unsigned char hash_value[HASH_DIGEST_LENGTH])
 {
-    unsigned long long word_count = (unsigned long long)SIGMA_REPETITIONS * (unsigned long long)(ROWS + 1);
+    unsigned long long word_count = (unsigned long long)SIGMA_REPETITIONS * (unsigned long long)(ROWS + GAMMA_SAMPLE_TRIES);
     unsigned char *stream = derive_xof_bytes(SIG_XOF_LABEL_INTERCHECK, hash_value, HASH_DIGEST_LENGTH, word_count * 16ULL);
     size_t word_index = 0;
+    unsigned int attempt;
     int i;
     for (i = 0; i < SIGMA_REPETITIONS; ++i)
     {
+        uint16_t gamma = 0u;
         int j;
-        gamma_vec[i] = load_u16_be(stream + (word_index++ * 2u));
+
+        for (attempt = 0; attempt < GAMMA_SAMPLE_TRIES; ++attempt)
+        {
+            gamma = load_u16_be(stream + (word_index++ * 2u));
+            if (gamma != 0u)
+            {
+                break;
+            }
+        }
+        if (gamma == 0u)
+        {
+            free(stream);
+            sig_abort("ERROR: hash_to_rand_InterCheck failed to sample a nonzero gamma");
+        }
+        gamma_vec[i] = gamma;
+
         for (j = 0; j < ROWS; ++j)
         {
             rand_challenges[i][j] = load_u16_be(stream + (word_index++ * 2u));
@@ -1714,11 +1648,25 @@ static void hash_to_rand_InterCheck(uint16_t rand_challenges[SIGMA_REPETITIONS][
     free(stream);
 }
 
+/* Reserved 16-bit words for the nonzero-zeta rejection loop; eight tries exhaust
+ * with probability 2^-128. */
+#define ZETA_SAMPLE_TRIES 8u
+
+/*
+ * Sample the quotient challenge pair (tau, zeta) from the Fiat-Shamir stream.
+ *
+ * zeta scales the masking polynomial of the final response, G_j = E_j + zeta*F_j,
+ * so zeta = 0 would publish the unmasked response polynomial E and expose the
+ * signing witness.  Rejecting the zero word keeps zeta uniform over
+ * F_(2^16) \ {0}, for which F -> zeta*F is still a bijection and hides E
+ * completely.  Both the signer and the verifier walk the same word sequence.
+ */
 static void hash_to_rand_PolyRes(RawGF2EX tau_vec_raw[COLS], uint16_t *zeta_raw, const unsigned char hash_value[HASH_DIGEST_LENGTH])
 {
-    unsigned long long word_count = ((unsigned long long)COLS * (unsigned long long)RAW_POLY_LEN) + 1ULL;
+    unsigned long long word_count = ((unsigned long long)COLS * (unsigned long long)RAW_POLY_LEN) + ZETA_SAMPLE_TRIES;
     unsigned char *stream = derive_xof_bytes(SIG_XOF_LABEL_POLYRES, hash_value, HASH_DIGEST_LENGTH, word_count * 16ULL);
     size_t word_index = 0;
+    unsigned int attempt;
     int i;
     for (i = 0; i < COLS; ++i)
     {
@@ -1728,8 +1676,19 @@ static void hash_to_rand_PolyRes(RawGF2EX tau_vec_raw[COLS], uint16_t *zeta_raw,
             tau_vec_raw[i].coeffs[j] = load_u16_be(stream + (word_index++ * 2u));
         }
     }
-    *zeta_raw = load_u16_be(stream + (word_index * 2u));
+    for (attempt = 0; attempt < ZETA_SAMPLE_TRIES; ++attempt)
+    {
+        uint16_t candidate = load_u16_be(stream + (word_index * 2u));
+        if (candidate != 0u)
+        {
+            *zeta_raw = candidate;
+            free(stream);
+            return;
+        }
+        ++word_index;
+    }
     free(stream);
+    sig_abort("ERROR: hash_to_rand_PolyRes failed to sample a nonzero zeta");
 }
 
 static void hash_to_rand_Mask(RawGF2EX *delta_raw, const unsigned char hash_value[HASH_DIGEST_LENGTH])
@@ -1845,10 +1804,32 @@ void Prover(ProverWorkspace *ws, const unsigned char *message, size_t message_le
 
     ProverPolynomialResponse_Final_Raw(ws->G_coeffs_raw, COLS, e_hat_prime_raw, ws->v_hat_prime_raw, ws->f_coeffs_raw, ws->tau_vec_raw, e_hat_prime_raw + TAIL_POLY_OFFSET, ws->v_hat_prime_raw + TAIL_POLY_OFFSET, zeta_raw);
 
-    sig_hash_ctx_copy(&ws->sha_ctx, &ws->message_prefix_ctx);
-    sig_hash_ctx_update(&ws->sha_ctx, ws->fs_value_polyres, HASH_DIGEST_LENGTH);
-    sig_hash_ctx_update(&ws->sha_ctx, (const unsigned char *)ws->G_coeffs_raw, sizeof(ws->G_coeffs_raw));
-    sig_hash_ctx_final(&ws->sha_ctx, ws->fs_value_mask);
+    {
+        unsigned char nonce_le[MASK_NONCE_BYTES] = {0, 0, 0, 0};
+        size_t mask_base_len;
+        uint32_t nonce = 0;
+
+        sig_hash_ctx_copy(&ws->sha_ctx, &ws->message_prefix_ctx);
+        sig_hash_ctx_update(&ws->sha_ctx, ws->fs_value_polyres, HASH_DIGEST_LENGTH);
+        sig_hash_ctx_update(&ws->sha_ctx, (const unsigned char *)ws->G_coeffs_raw, sizeof(ws->G_coeffs_raw));
+        mask_base_len = ws->sha_ctx.len;
+        sig_hash_ctx_update(&ws->sha_ctx, nonce_le, MASK_NONCE_BYTES);
+        for (;;)
+        {
+            store_u32_le(ws->sha_ctx.buf + mask_base_len, nonce);
+            sig_hash_ctx_final(&ws->sha_ctx, ws->fs_value_mask);
+            if ((ws->fs_value_mask[0] & MASK_GRIND_TOP_BYTE_MASK) == 0u)
+            {
+                break;
+            }
+            if (nonce == 0xFFFFFFFFu)
+            {
+                sig_abort("ERROR: mask grinding nonce exhausted");
+            }
+            ++nonce;
+        }
+        ws->mask_nonce = nonce;
+    }
 
     hash_to_rand_Mask(delta_raw, ws->fs_value_mask);
     Masking_Setup_Raw(delta_raw, e_hat_prime_raw, ws->v_hat_prime_raw, ws->w_hat_prime_raw);
@@ -1867,6 +1848,7 @@ void Prover(ProverWorkspace *ws, const unsigned char *message, size_t message_le
     outputs->p_poly_interactive_ptr = ws->p_poly_interactive;
     outputs->rv_out_interactive_ptr = ws->rv_out_interactive;
     outputs->G_coeffs_raw_ptr = ws->G_coeffs_raw;
+    outputs->mask_nonce = ws->mask_nonce;
     outputs->w_hat_prime_raw_ptr = ws->w_hat_prime_raw;
     outputs->commitment_open_hashes_ptr = ws->commitment_open_hashes;
     outputs->commitment_open_hash_count = ws->commitment_open_hash_count;
@@ -1879,7 +1861,7 @@ void Prover(ProverWorkspace *ws, const unsigned char *message, size_t message_le
  * transcript fields, then verifies Merkle openings, interactive equations, and
  * the final polynomial response.
  */
-int Verifier(VerifierWorkspace *ws, const unsigned char *message, size_t message_len, unsigned char fs_commitment_input[FS_COMMITMENT_INPUT_BYTES], RawGF2EX H_hat_raw[ROWS][COLS], uint16_t y_hat_prime_raw[ROWS], const RawGF2EX *e_eval_commit, const RawGF2EX *v_eval_commit, const unsigned char root_hash[total_groups][HASH_DIGEST_LENGTH], const RawGF2EX p_poly_interactive[SIGMA_REPETITIONS], const RawGF2EX rv_out_interactive[SIGMA_REPETITIONS], const RawGF2EX G_coeffs_raw[6], const RawGF2EX w_hat_prime_raw[N_PRIME_LEN], const unsigned char commitment_open_hashes[MERKLE_MAX_PROOF_HASHES][HASH_DIGEST_LENGTH], size_t commitment_open_hash_count, RawGF2EX e_hat_encoded_commitment_open_output[opennum], RawGF2EX *z_commit, RawGF2EX *delta_raw, RawGF2EX *vc_poly_challenge_raw, RawGF2EX *vc_verifier_check_raw)
+int Verifier(VerifierWorkspace *ws, const unsigned char *message, size_t message_len, unsigned char fs_commitment_input[FS_COMMITMENT_INPUT_BYTES], RawGF2EX H_hat_raw[ROWS][COLS], uint16_t y_hat_prime_raw[ROWS], const RawGF2EX *e_eval_commit, const RawGF2EX *v_eval_commit, const unsigned char root_hash[total_groups][HASH_DIGEST_LENGTH], const RawGF2EX p_poly_interactive[SIGMA_REPETITIONS], const RawGF2EX rv_out_interactive[SIGMA_REPETITIONS], const RawGF2EX G_coeffs_raw[6], uint32_t mask_nonce, const RawGF2EX w_hat_prime_raw[N_PRIME_LEN], const unsigned char commitment_open_hashes[MERKLE_MAX_PROOF_HASHES][HASH_DIGEST_LENGTH], size_t commitment_open_hash_count, RawGF2EX e_hat_encoded_commitment_open_output[opennum], RawGF2EX *z_commit, RawGF2EX *delta_raw, RawGF2EX *vc_poly_challenge_raw, RawGF2EX *vc_verifier_check_raw)
 {
     uint16_t (*rand_challenges)[ROWS];
     uint16_t zeta_raw = 0;
@@ -1921,10 +1903,20 @@ int Verifier(VerifierWorkspace *ws, const unsigned char *message, size_t message
 
     hash_to_rand_PolyRes(ws->tau_vec_raw, &zeta_raw, ws->fs_value_polyres);
 
-    ws->sha_ctx = ws->message_prefix_ctx;
-    sig_hash_ctx_update(&ws->sha_ctx, ws->fs_value_polyres, HASH_DIGEST_LENGTH);
-    sig_hash_ctx_update(&ws->sha_ctx, (const unsigned char *)G_coeffs_raw, 6 * sizeof(RawGF2EX));
-    sig_hash_ctx_final(&ws->sha_ctx, ws->fs_value_mask);
+    {
+        unsigned char nonce_le[MASK_NONCE_BYTES];
+
+        store_u32_le(nonce_le, mask_nonce);
+        ws->sha_ctx = ws->message_prefix_ctx;
+        sig_hash_ctx_update(&ws->sha_ctx, ws->fs_value_polyres, HASH_DIGEST_LENGTH);
+        sig_hash_ctx_update(&ws->sha_ctx, (const unsigned char *)G_coeffs_raw, 6 * sizeof(RawGF2EX));
+        sig_hash_ctx_update(&ws->sha_ctx, nonce_le, MASK_NONCE_BYTES);
+        sig_hash_ctx_final(&ws->sha_ctx, ws->fs_value_mask);
+        if ((ws->fs_value_mask[0] & MASK_GRIND_TOP_BYTE_MASK) != 0u)
+        {
+            return 0;
+        }
+    }
 
     hash_to_rand_Mask(delta_raw, ws->fs_value_mask);
 
@@ -1966,6 +1958,12 @@ int sig_run_self_test(void)
             return rc;
         }
         rs_tables_ready = 1;
+    }
+    ensure_zero_merkle_cache();
+    {
+        RawGF2EX polydef_init[7];
+        get_polydef_cached(polydef_init);
+        (void)polydef_init;
     }
     return 0;
 }

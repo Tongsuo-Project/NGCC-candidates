@@ -13,7 +13,7 @@
  * RejectSample(ctx, z, y, c, sk_tilde) (Algorithm alg:RejectSample) maps
  * the masking sample y to the response
  *
- *     z = y + sk_tilde . c'        (Description.tex:1380)
+ *     z = y + sk_tilde . c'        (Description.tex:1343)
  *
  * where c' is the SIGNED challenge: c has only {0,1} entries (SampleC
  * output), and the per-position sign of each applied shift is decided by
@@ -72,7 +72,7 @@
  * ====================== ISOCHRONY / LEAKAGE
  * ==================
  *
- * Isochrony of IRS (Description.tex:1385-1393, 2138-2166; Security.tex
+ * Isochrony of IRS (Description.tex:1401-1448, 2188-2231; Security.tex
  * M_6). Unlike Fiat-Shamir-with-aborts, R is ABORT-FREE: it always outputs
  * one of y +- v, so RejectSample runs for a FIXED number of transitions
  * equal to the (public) challenge weight tau, independent of the secret
@@ -86,7 +86,7 @@
  * -- because the emitted response z = y + StretchS(sk) c' is EXACTLY
  * centered Gaussian D_{R,r} independent of sk (M_6 = 1 exact step,
  * Security.tex:701); (c) the per-transition arithmetic (SamplerU, the
- * inner products, the sign-normalize, the 15-pair interval loop, z +=
+ * inner products, the sign-normalize, the 15-pair interval loop, z -=
  * flag*v) is fully branchless / constant-time (no data-dependent jump,
  * index, shift, or divide); the loop bound is a fixed 15 and a fixed n;
  *   (d) the SamplerU byte consumption is fixed at 18*tau bytes (no

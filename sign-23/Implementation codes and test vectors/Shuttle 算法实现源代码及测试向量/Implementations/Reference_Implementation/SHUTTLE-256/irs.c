@@ -29,6 +29,7 @@
 #include "poly.h"
 #include "sampler_u.h"
 #include "symmetric.h"
+#include "zeroize.h"
 
 /* ===================================================================== *
  *  IRS SINGLE-BUFFER PRNG SCHEDULE (the bulk-draw optimization)         *
@@ -70,24 +71,23 @@ _Static_assert(IRS_BLOCK_BYTES == 18, "SamplerU block is 18 bytes");
  * --
  *
  * A single scalar NGCC xof256_squeeze(ctx, buf, L) == one
- * SM3_DRNG_Generate: it emits m = ceil(L/32) blocks  SM3(V+0), SM3(V+1),
+ * sm3xof_squeeze: it emits m = ceil(L/32) blocks  SM3(V+0), SM3(V+1),
  * ..., SM3(V+m-1)  (each the SM3 hash of the 55-byte working state V
  * incremented i times), copies the first L bytes out (the tail block is
- * truncated; L is a whole number of bytes here so no partial-byte mask
- * fires), THEN advances the state once by  V <- V + SM3(0x03||V) + C +
- * reseed_counter ; reseed_counter++.
+ * truncated; L is a whole number of bytes here), THEN advances the state
+ * once by  V <- V + SM3(0x03||V) + C + ctr ; ctr++.
  *
  * The m blocks are INDEPENDENT SM3 compressions of distinct 55-byte
  * messages (V+i), so they map directly onto the 8-way sm3hash_avx2 /
  * 16-way sm3hash_avx512 cores (same length per lane).  We compute them
  * N-way, splice them into buf, and do the SINGLE scalar state update
- * verbatim -- producing bytes BIT-IDENTICAL to the scalar
- * get_random_number.  Validated by the ref==avx2==avx512 KAT gate. */
+ * verbatim -- producing bytes BIT-IDENTICAL to the scalar sm3xof_squeeze.
+ * Validated by the ref==avx2==avx512 KAT gate. */
 #if !defined(SHA3_MODE) &&                                \
     ((defined(USE_AVX2_XOF_NWAY) && defined(__AVX2__)) || \
      (defined(USE_AVX512_XOF_NWAY) && defined(__AVX512F__)))
 #    define IRS_NWAY_BULK 1
-#    include "drng.h" /* SEEDLEN, DRNG_ctx layout (== xof_ctx under NGCC) */
+#    include "sm3xof.h" /* SM3XOF_SEEDLEN, sm3xof_ctx (== xof_ctx) */
 #    if defined(USE_AVX512_XOF_NWAY) && defined(__AVX512F__)
 #        include "auxfunc_avx512.h" /* sm3hash_avx512 (16-way) */
 #        define IRS_SM3_NWAY SM3_WAY_AVX512
@@ -98,72 +98,69 @@ _Static_assert(IRS_BLOCK_BYTES == 18, "SamplerU block is 18 bytes");
 #        define irs_sm3hash_nway sm3hash_avx2
 #    endif
 
-#    define IRS_SM3_OUTLEN 32
+#    define IRS_SM3_OUTLEN SM3XOF_OUTLEN
 
-/* big-endian byte-array increment (BN[len-1] is the LSB), matching drng.c.
- */
+/* Constant-time big-endian byte-array increment, matching sm3xof.c. */
 static void irs_inc_bn(unsigned char *bn, size_t len)
 {
+    /* The carry runs over every byte: an early exit would make the run
+     * time depend on the secret counter value. */
+    unsigned int carry = 1u;
     for (; len != 0; len--) {
-        bn[len - 1] += 1;
-        if (bn[len - 1])
-            break;
+        unsigned int s = (unsigned int)bn[len - 1] + carry;
+        bn[len - 1] = (unsigned char)(s & 0xFFU);
+        carry = s >> 8;
     }
 }
 
-/* four-way big-number add  bn1 <- bn1 + bn2 + bn3 + bn4  (mod 2^(8*len)),
- * matching drng.c plus_Big_Number (the single per-generate state update).
- */
+/* Four-way big-number add bn1 <- bn1 + bn2 + bn3 + bn4 (mod 2^(8*len)),
+ * matching sm3xof.c (the single per-squeeze state update). */
 static void irs_plus_bn(unsigned char *bn1, const unsigned char *bn2,
                         const unsigned char *bn3, const unsigned char *bn4,
                         size_t len)
 {
-    unsigned int sum;
-    unsigned char carry = 0;
+    unsigned int carry = 0;
     for (; len != 0; len--) {
-        sum = (unsigned int)bn1[len - 1] + bn2[len - 1] + bn3[len - 1] +
-              bn4[len - 1] + carry;
-        carry = (unsigned char)(sum / (0xFFU + 1));
+        unsigned int sum = (unsigned int)bn1[len - 1] + bn2[len - 1] +
+                           bn3[len - 1] + bn4[len - 1] + carry;
+        carry = sum >> 8;
         bn1[len - 1] = (unsigned char)(sum & 0xFFU);
     }
 }
 
-/* N-way bulk generate of L (<= IRS_BULK_BYTES) bytes off the NGCC DRBG
- * ctx, byte-exact to the scalar get_random_number(ctx, buf, L*8). */
+/* N-way bulk generate of L (<= IRS_BULK_BYTES) bytes off the NGCC XOF
+ * ctx, byte-exact to the scalar sm3xof_squeeze(ctx, buf, L). */
 static void irs_bulk_fill_nway(xof_ctx *ctx, uint8_t *buf, size_t L)
 {
-    DRNG_ctx *drng = (DRNG_ctx *)ctx;
-    const size_t m = (L + IRS_SM3_OUTLEN - 1) / IRS_SM3_OUTLEN;
-    /* per-block incremented-V messages (V, V+1, ..., V+m-1) and digests.
-     */
-    unsigned char data[IRS_BULK_MAX_BLOCKS][SEEDLEN];
+    sm3xof_ctx *sx = ctx;
+    const size_t m = (L + IRS_SM3_OUTLEN - 1) >> 5;
+    unsigned char data[IRS_BULK_MAX_BLOCKS][SM3XOF_SEEDLEN];
     unsigned char dgst[IRS_BULK_MAX_BLOCKS][IRS_SM3_OUTLEN];
     const unsigned char *mp[IRS_SM3_NWAY];
     unsigned char *dp[IRS_SM3_NWAY];
-    unsigned char padded_V[1 + SEEDLEN];
-    unsigned char H[SEEDLEN];
+    unsigned char padded_V[1 + SM3XOF_SEEDLEN];
+    unsigned char H[SM3XOF_SEEDLEN];
     size_t i, b, off;
 
-    /* build the m messages V+i (cheap scalar; SEEDLEN=55 bytes each). */
-    memcpy(data[0], drng->V, SEEDLEN);
+    /* Build the m messages V+i (55 bytes each). */
+    memcpy(data[0], sx->V, SM3XOF_SEEDLEN);
     for (i = 1; i < m; i++) {
-        memcpy(data[i], data[i - 1], SEEDLEN);
-        irs_inc_bn(data[i], SEEDLEN);
+        memcpy(data[i], data[i - 1], SM3XOF_SEEDLEN);
+        irs_inc_bn(data[i], SM3XOF_SEEDLEN);
     }
 
-    /* hash all m blocks N-way (pad the trailing lanes with block 0). */
+    /* Hash all m blocks N-way (pad the trailing lanes with block 0). */
     for (b = 0; b < m; b += IRS_SM3_NWAY) {
         unsigned k;
         for (k = 0; k < IRS_SM3_NWAY; k++) {
             size_t idx = b + k;
-            mp[k] = (idx < m) ? data[idx] : data[0]; /* spare lane = V */
-            dp[k] =
-                (idx < m) ? dgst[idx] : dgst[0]; /* spare lane = blk0 */
+            mp[k] = (idx < m) ? data[idx] : data[0];
+            dp[k] = (idx < m) ? dgst[idx] : dgst[0];
         }
-        irs_sm3hash_nway(mp, (unsigned long long)SEEDLEN * 8, dp);
+        irs_sm3hash_nway(mp, (unsigned long long)SM3XOF_SEEDLEN * 8, dp);
     }
 
-    /* splice the digests into buf (tail block truncated; L whole bytes).
+    /* Splice the digests into buf (tail block truncated; L whole bytes).
      */
     for (i = 0, off = 0; i < m; i++) {
         size_t take =
@@ -172,25 +169,28 @@ static void irs_bulk_fill_nway(xof_ctx *ctx, uint8_t *buf, size_t L)
         off += take;
     }
 
-    /* the SINGLE state update: V <- V + SM3(0x03||V) + C + ctr; ctr++.
-     * SM3(0x03||V) is one scalar SM3 (cheap); reuse dgst[0] as scratch. */
+    /* Single state update: V <- V + SM3(0x03||V) + C + ctr; ctr++. */
     padded_V[0] = 0x03;
-    memcpy(padded_V + 1, drng->V, SEEDLEN);
+    memcpy(padded_V + 1, sx->V, SM3XOF_SEEDLEN);
     {
         const unsigned char *m1[IRS_SM3_NWAY];
         unsigned char *d1[IRS_SM3_NWAY];
         unsigned k;
         for (k = 0; k < IRS_SM3_NWAY; k++) {
             m1[k] = padded_V;
-            d1[k] =
-                dgst[k % m]; /* any valid scratch; lane 0 is the result */
+            d1[k] = dgst[k % m];
         }
-        irs_sm3hash_nway(m1, (unsigned long long)(1 + SEEDLEN) * 8, d1);
+        irs_sm3hash_nway(m1, (unsigned long long)(1 + SM3XOF_SEEDLEN) * 8,
+                         d1);
     }
     memset(H, 0, sizeof(H));
-    memcpy(H + (SEEDLEN - IRS_SM3_OUTLEN), dgst[0], IRS_SM3_OUTLEN);
-    irs_plus_bn(drng->V, H, drng->C, drng->reseed_counter, SEEDLEN);
-    irs_inc_bn(drng->reseed_counter, SEEDLEN);
+    memcpy(H + (SM3XOF_SEEDLEN - IRS_SM3_OUTLEN), dgst[0], IRS_SM3_OUTLEN);
+    irs_plus_bn(sx->V, H, sx->C, sx->ctr, SM3XOF_SEEDLEN);
+    irs_inc_bn(sx->ctr, SM3XOF_SEEDLEN);
+    shuttle_zeroize(data, sizeof(data));
+    shuttle_zeroize(dgst, sizeof(dgst));
+    shuttle_zeroize(padded_V, sizeof(padded_V));
+    shuttle_zeroize(H, sizeof(H));
 }
 #endif /* IRS_NWAY_BULK */
 
@@ -387,8 +387,11 @@ static void R_transition(poly z[KVEC], poly v[KVEC], int64_t V,
         int64_t four_i = (int64_t)(4u * i);      /* 4i   */
         int64_t lo = -2 * two_i1 * t - two_i1 * two_i1 * V;
         int64_t hi = -four_i * t - (int64_t)(4u * i * i) * V;
-        __int128 lo_s = (__int128)lo << R2LN2_QSHIFT;
-        __int128 hi_s = (__int128)hi << R2LN2_QSHIFT;
+        /* Scale by 2^R2LN2_QSHIFT with a multiplication: lo and hi are
+         * negative, and left-shifting a negative signed value is undefined
+         * in C.  The product is the same two's-complement value. */
+        __int128 lo_s = (__int128)lo * ((__int128)1 << R2LN2_QSHIFT);
+        __int128 hi_s = (__int128)hi * ((__int128)1 << R2LN2_QSHIFT);
         /* cond = (lo_s < u) && (u <= hi_s), as a 0/-1 mask. */
         int64_t c_lo = (int64_t)((lo_s < u) ? 1 : 0);
         int64_t c_hi = (int64_t)((u <= hi_s) ? 1 : 0);
@@ -451,6 +454,9 @@ void reject_sample(xof_ctx *ctx, poly z[KVEC], const poly y[KVEC],
             R_transition(z, v, V, ell);
         }
     }
+    shuttle_zeroize(v, sizeof(v));
+    shuttle_zeroize(buf, sizeof(buf));
+    shuttle_zeroize(ctx, sizeof(*ctx));
 }
 
 #if defined(__GNUC__) || defined(__clang__)

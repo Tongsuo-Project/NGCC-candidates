@@ -593,6 +593,8 @@ static size_t elements_per_block(uint64_t buffer_bytes)
     return (size_t)(buffer_bytes / sizeof(uint16_t));
 }
 
+static void ensure_eval_tables(void);
+
 int rs_init_(int version)
 {
     RsencodeResult result;
@@ -603,6 +605,7 @@ int rs_init_(int version)
     }
     /* Initialize every backend before marking the encoder ready for public use. */
     ensure_tables();
+    ensure_eval_tables();
     result = ensure_fixed_tables();
     if (result != Rsencode_Success)
     {
@@ -676,4 +679,447 @@ RsencodeResult rs_encode(
         work_count,
         original_data,
         work_data);
+}
+
+/* ==========================================================================
+ * Vector Reed-Solomon evaluation over the submitted evaluation domain.
+ *
+ * See rsencode.h for the domain definition and the derivation of the NTT.
+ * Everything here is portable C99, single threaded, and free of intrinsics.
+ * ========================================================================== */
+
+enum
+{
+    kEvalOrder = 51,     /* |H| = 3 * 17                                         */
+    kEvalMaxCosets = 400,/* ceil(19824 / 51) = 389, with headroom                */
+    kEvalMaxFold = 25,   /* ceil(1239 / 51) = 25                                 */
+    kEvalMaxPositions = 2048 /* >= N for every submitted instance                 */
+};
+
+/*
+ * The transform is memory bound: every GF(2^16) product costs table lookups.
+ * Every multiplier used below is a fixed precomputed constant, so the tables
+ * hold the *logarithm* of the multiplier and each product costs two lookups
+ * instead of three.
+ */
+static uint16_t g_eval_m17log[17][17];                   /* (omega^3)^(i*j)    */
+static uint16_t g_eval_twlog[17][3];                     /* omega^(n2*k1)      */
+static uint16_t g_eval_w3log;                            /* omega^17, order 3  */
+/* Per-coset chirp, fold, and the omega^(i*r) table used by rs_eval_positions. */
+static uint16_t g_eval_chirplog[kEvalMaxCosets][kEvalOrder];  /* (g^j)^r       */
+static uint16_t g_eval_foldlog[kEvalMaxCosets][kEvalMaxFold]; /* (g^(51j))^t   */
+static uint16_t g_eval_wlog[kEvalOrder][kEvalOrder];
+static int g_eval_ready = 0;
+
+/* Product with a multiplier whose logarithm is already known. */
+static uint16_t gf_mul_log(uint16_t a, uint16_t log_b)
+{
+    if (a == 0u)
+    {
+        return 0u;
+    }
+    return g_exp_table[(uint32_t)g_log_table[a] + (uint32_t)log_b];
+}
+
+/* base^e in GF(2^16), with the zero/one cases handled explicitly. */
+static uint16_t eval_pow(uint16_t base, unsigned e)
+{
+    if (e == 0u || base == 1u)
+    {
+        return 1u;
+    }
+    if (base == 0u)
+    {
+        return 0u;
+    }
+    return g_exp_table[(uint32_t)(((uint64_t)g_log_table[base] * (uint64_t)e) % (uint64_t)kFieldOrder)];
+}
+
+/*
+ * Precompute the NTT constants and the per-coset chirp factors.  The domain is
+ * public and fixed, so this runs once per process.
+ */
+static void ensure_eval_tables(void)
+{
+    unsigned i, j, r;
+    uint16_t omega;
+
+    if (g_eval_ready)
+    {
+        return;
+    }
+    ensure_tables();
+
+    /* omega generates the order-51 subgroup H of GF(2^16)^*. */
+    omega = generator_pow(1285u);
+
+    g_eval_w3log = g_log_table[eval_pow(omega, 17u)];
+    for (i = 0; i < 17u; ++i)
+    {
+        for (j = 0; j < 17u; ++j)
+        {
+            g_eval_m17log[i][j] = g_log_table[eval_pow(eval_pow(omega, 3u), i * j)];
+        }
+    }
+    for (i = 0; i < 17u; ++i)
+    {
+        for (j = 0; j < 3u; ++j)
+        {
+            g_eval_twlog[i][j] = g_log_table[eval_pow(omega, i * j)];
+        }
+    }
+
+    for (j = 0; j < (unsigned)kEvalMaxCosets; ++j)
+    {
+        uint16_t c = generator_pow(j);
+        uint16_t d = eval_pow(c, kEvalOrder);
+        uint16_t v = 1u;
+        uint16_t u = 1u;
+
+        for (r = 0; r < (unsigned)kEvalOrder; ++r)
+        {
+            g_eval_chirplog[j][r] = g_log_table[v];
+            v = gf_mul(v, c);
+        }
+        for (r = 0; r < (unsigned)kEvalMaxFold; ++r)
+        {
+            g_eval_foldlog[j][r] = g_log_table[u];
+            u = gf_mul(u, d);
+        }
+    }
+
+    for (i = 0; i < (unsigned)kEvalOrder; ++i)
+    {
+        uint16_t wi = eval_pow(omega, i);
+        uint16_t v = 1u;
+
+        for (r = 0; r < (unsigned)kEvalOrder; ++r)
+        {
+            g_eval_wlog[i][r] = g_log_table[v];
+            v = gf_mul(v, wi);
+        }
+    }
+
+    g_eval_ready = 1;
+}
+
+/*
+ * A primitive cube root satisfies w^2 + w + 1 = 0, i.e. w^2 = w + 1, so with
+ * t = x1 + x2 and u = w*t:
+ *   X0 = x0 + t,  X1 = (x0 + x2) + u,  X2 = (x0 + x1) + u.
+ * One multiplication instead of nine.
+ */
+static void eval_dft3(uint16_t out[3], const uint16_t in[3])
+{
+    const uint16_t t = gf_add(in[1], in[2]);
+    const uint16_t u = gf_mul_log(t, g_eval_w3log);
+
+    out[0] = gf_add(in[0], t);
+    out[1] = gf_add(gf_add(in[0], in[2]), u);
+    out[2] = gf_add(gf_add(in[0], in[1]), u);
+}
+
+static void eval_dft17(uint16_t out[17], const uint16_t in[17])
+{
+    unsigned k, n;
+    for (k = 0; k < 17u; ++k)
+    {
+        uint16_t acc = 0u;
+        for (n = 0; n < 17u; ++n)
+        {
+            acc = gf_add(acc, gf_mul_log(in[n], g_eval_m17log[k][n]));
+        }
+        out[k] = acc;
+    }
+}
+
+/*
+ * Length-51 DFT over H, in the order omega^0 .. omega^50.
+ * Cooley-Tukey with 51 = 3 * 17:
+ *   X[k1 + 3*k2] = sum_{n2<17} w17^(n2*k2) * omega^(n2*k1)
+ *                              * ( sum_{n1<3} w3^(n1*k1) x[17*n1 + n2] )
+ */
+static void eval_ntt51(uint16_t out[kEvalOrder], const uint16_t in[kEvalOrder])
+{
+    uint16_t stage[3][17];
+    unsigned n1, n2, k1, k2;
+
+    for (n2 = 0; n2 < 17u; ++n2)
+    {
+        uint16_t col[3];
+        uint16_t res[3];
+
+        for (n1 = 0; n1 < 3u; ++n1)
+        {
+            col[n1] = in[17u * n1 + n2];
+        }
+        eval_dft3(res, col);
+        for (k1 = 0; k1 < 3u; ++k1)
+        {
+            stage[k1][n2] = res[k1];
+        }
+    }
+
+    for (k1 = 0; k1 < 3u; ++k1)
+    {
+        uint16_t col[17];
+        uint16_t res[17];
+
+        for (n2 = 0; n2 < 17u; ++n2)
+        {
+            col[n2] = gf_mul_log(stage[k1][n2], g_eval_twlog[n2][k1]);
+        }
+        eval_dft17(res, col);
+        for (k2 = 0; k2 < 17u; ++k2)
+        {
+            out[k1 + 3u * k2] = res[k2];
+        }
+    }
+}
+
+/*
+ * Fold and chirp the coefficients of one lane into the kEvalOrder values whose
+ * DFT gives the codeword on coset j.  The fold is what keeps the transform at
+ * length 51 even when the message is longer.
+ */
+static void eval_fold_coset(
+    uint16_t a[kEvalOrder],
+    const uint16_t *msg,
+    unsigned d,
+    unsigned lanes,
+    unsigned lane,
+    unsigned j)
+{
+    const uint16_t *chirp = g_eval_chirplog[j];
+    const uint16_t *fold = g_eval_foldlog[j];
+    const unsigned tmax = (d + (unsigned)kEvalOrder - 1u) / (unsigned)kEvalOrder;
+    unsigned r, t;
+
+    for (r = 0; r < (unsigned)kEvalOrder; ++r)
+    {
+        uint16_t acc = 0u;
+        for (t = 0; t < tmax; ++t)
+        {
+            const unsigned idx = r + (unsigned)kEvalOrder * t;
+            if (idx < d)
+            {
+                acc = gf_add(acc, gf_mul_log(msg[(size_t)idx * lanes + lane], fold[t]));
+            }
+        }
+        a[r] = gf_mul_log(acc, chirp[r]);
+    }
+}
+
+RsencodeResult rs_eval_codeword(
+    uint16_t *out,
+    const uint16_t *msg,
+    unsigned d,
+    unsigned n,
+    unsigned lanes)
+{
+    unsigned cosets, j, lane, i;
+
+    if (out == NULL || msg == NULL || lanes == 0u || d == 0u || n == 0u)
+    {
+        return Rsencode_InvalidInput;
+    }
+    cosets = (n + (unsigned)kEvalOrder - 1u) / (unsigned)kEvalOrder;
+    if (cosets > (unsigned)kEvalMaxCosets)
+    {
+        return Rsencode_TooMuchData;
+    }
+    if ((d + (unsigned)kEvalOrder - 1u) / (unsigned)kEvalOrder > (unsigned)kEvalMaxFold)
+    {
+        return Rsencode_TooMuchData;
+    }
+
+    ensure_eval_tables();
+
+    for (lane = 0; lane < lanes; ++lane)
+    {
+        for (j = 0; j < cosets; ++j)
+        {
+            uint16_t folded[kEvalOrder];
+            uint16_t spectrum[kEvalOrder];
+
+            eval_fold_coset(folded, msg, d, lanes, lane, j);
+            eval_ntt51(spectrum, folded);
+
+            for (i = 0; i < (unsigned)kEvalOrder; ++i)
+            {
+                const unsigned p = j * (unsigned)kEvalOrder + i;
+                if (p < n)
+                {
+                    out[(size_t)p * lanes + lane] = spectrum[i];
+                }
+            }
+        }
+    }
+    return Rsencode_Success;
+}
+
+/*
+ * Fold and chirp every coefficient lane for one coset at once.
+ *
+ * a[r * lanes + l] = c^r * sum_t msg[(r + 51t) * lanes + l] * (c^51)^t.
+ *
+ * The lane loop must stay innermost: msg rows are lanes wide, so reading a
+ * whole row at a time keeps each cache line fully used, whereas a per-lane loop
+ * touches one line per coefficient for two bytes of payload.
+ */
+static void eval_fold_coset_lanes(
+    uint16_t *a,
+    const uint16_t *msg,
+    unsigned d,
+    unsigned lanes,
+    unsigned j)
+{
+    const uint16_t *chirp = g_eval_chirplog[j];
+    const uint16_t *fold = g_eval_foldlog[j];
+    const unsigned tmax = (d + (unsigned)kEvalOrder - 1u) / (unsigned)kEvalOrder;
+    unsigned r, t, l;
+
+    for (r = 0; r < (unsigned)kEvalOrder; ++r)
+    {
+        uint16_t acc[32];
+
+        for (l = 0; l < lanes; ++l)
+        {
+            acc[l] = 0u;
+        }
+        for (t = 0; t < tmax; ++t)
+        {
+            const unsigned idx = r + (unsigned)kEvalOrder * t;
+            if (idx < d)
+            {
+                const uint16_t log_fold = fold[t];
+                const uint16_t *row = msg + (size_t)idx * lanes;
+
+                for (l = 0; l < lanes; ++l)
+                {
+                    acc[l] = gf_add(acc[l], gf_mul_log(row[l], log_fold));
+                }
+            }
+        }
+        for (l = 0; l < lanes; ++l)
+        {
+            a[(size_t)r * lanes + l] = gf_mul_log(acc[l], chirp[r]);
+        }
+    }
+}
+
+RsencodeResult rs_eval_positions(
+    uint16_t *out,
+    const uint16_t *msg,
+    unsigned d,
+    unsigned lanes,
+    const unsigned *pos,
+    unsigned count)
+{
+    unsigned cosets = 0u, j, lane, q, r, nq;
+    unsigned qidx[kEvalMaxPositions];
+
+    if (out == NULL || msg == NULL || pos == NULL || lanes == 0u || d == 0u)
+    {
+        return Rsencode_InvalidInput;
+    }
+    if (count == 0u)
+    {
+        return Rsencode_Success;
+    }
+    if (lanes > 32u || count > (unsigned)kEvalMaxPositions)
+    {
+        return Rsencode_TooMuchData;
+    }
+    if ((d + (unsigned)kEvalOrder - 1u) / (unsigned)kEvalOrder > (unsigned)kEvalMaxFold)
+    {
+        return Rsencode_TooMuchData;
+    }
+    for (q = 0; q < count; ++q)
+    {
+        const unsigned c = pos[q] / (unsigned)kEvalOrder + 1u;
+        if (c > (unsigned)kEvalMaxCosets)
+        {
+            return Rsencode_TooMuchData;
+        }
+        if (c > cosets)
+        {
+            cosets = c;
+        }
+    }
+
+    ensure_eval_tables();
+
+    for (j = 0; j < cosets; ++j)
+    {
+        for (q = 0, nq = 0u; q < count; ++q)
+        {
+            if (pos[q] / (unsigned)kEvalOrder == j)
+            {
+                qidx[nq++] = q;
+            }
+        }
+        if (nq == 0u)
+        {
+            continue;
+        }
+
+        if (nq == 1u)
+        {
+            /*
+             * A single opened position does not pay for a fold: evaluate the
+             * degree-<d polynomial directly, which costs d products instead of
+             * d + |H| + |H|.
+             */
+            const unsigned q0 = qidx[0];
+            const unsigned i = pos[q0] % (unsigned)kEvalOrder;
+            const uint16_t lx = (uint16_t)((uint32_t)g_log_table[generator_pow(j)] +
+                                           (uint32_t)g_log_table[eval_pow(generator_pow(1285u), i)]);
+            uint16_t acc[32];
+
+            for (lane = 0; lane < lanes; ++lane)
+            {
+                const uint16_t *col = msg + lane;
+                acc[lane] = col[(size_t)(d - 1u) * lanes];
+            }
+            for (r = d - 1u; r-- > 0u;)
+            {
+                for (lane = 0; lane < lanes; ++lane)
+                {
+                    acc[lane] = gf_add(gf_mul_log(acc[lane], lx), msg[(size_t)r * lanes + lane]);
+                }
+            }
+            for (lane = 0; lane < lanes; ++lane)
+            {
+                out[(size_t)q0 * lanes + lane] = acc[lane];
+            }
+        }
+        else
+        {
+            uint16_t folded[(size_t)kEvalOrder * 32u];
+
+            eval_fold_coset_lanes(folded, msg, d, lanes, j);
+            for (q = 0; q < nq; ++q)
+            {
+                const unsigned q0 = qidx[q];
+                const unsigned i = pos[q0] % (unsigned)kEvalOrder;
+
+                for (lane = 0; lane < lanes; ++lane)
+                {
+                    uint16_t acc = 0u;
+                    for (r = 0; r < (unsigned)kEvalOrder; ++r)
+                    {
+                        acc = gf_add(acc, gf_mul_log(folded[r * lanes + lane], g_eval_wlog[i][r]));
+                    }
+                    out[(size_t)q0 * lanes + lane] = acc;
+                }
+            }
+        }
+    }
+    return Rsencode_Success;
+}
+
+unsigned rs_eval_coset_order(void)
+{
+    return (unsigned)kEvalOrder;
 }

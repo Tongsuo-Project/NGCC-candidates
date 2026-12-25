@@ -385,7 +385,8 @@ static int pack6bits_avx2(uint8_t *sm, uint8_t *t, int k)
 		_mm_storeu_si128(tmp + i * 24 + 12,_mm256_extracti128_si256(f,1));
 	}
 	int len = (k * 6 + 7) >> 3;
-	tmp[len - 1] &= (1U << (8 - (k & 3) * 2)) - 1U;
+	if (k & 3)
+		tmp[len - 1] &= (1U << (8 - (k & 3) * 2)) - 1U;
 	memcpy(sm,tmp,len);
 	return len;
 }

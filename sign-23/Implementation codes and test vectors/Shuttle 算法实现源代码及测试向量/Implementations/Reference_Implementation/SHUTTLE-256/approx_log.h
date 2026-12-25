@@ -72,9 +72,13 @@
  * masked by shuttle_log_eqmask(jj, sel) (all-ones iff jj==sel via pure
  * arithmetic z=a^b; nz=(z|(~z+1))>>63; nz-1). It touches all 4x14 entries
  * regardless of the secret sel, so the load address is DATA-INDEPENDENT --
- * no secret-indexed memory, no branch, no cmov. -O2/-O3 may refold the
- * eqmask into cmp+sbb/sete, but the flags only feed ARITHMETIC, never a
- * conditional jump (gcc/clang x O0/O2/O3 disasm audited). Scan cost =
+ * no secret-indexed memory, no branch, no cmov.  Left alone, clang
+ * recognises the one-hot mask and turns the masked OR into a jump that
+ * skips the load unless jj == sel; the hardened twins below therefore pass
+ * every mask through ct_barrier_u64 (ct.h), after which the compiler can
+ * no longer see that the mask is 0 or all-ones.  The CT gates
+ * (tools/ct_taint.py, tools/ct_scan.py) check this for gcc and clang at
+ * -O2/-O3/-Os.  Scan cost =
  * 2^g(d+1) = 4*14 = 56 mask AND/OR ops, decoupled from the Horner
  * dependency chain (issued early).  NO division, NO float.
  *
@@ -105,6 +109,8 @@
 #define SHUTTLE_APPROX_LOG_H
 
 #include <stdint.h>
+
+#include "ct.h" /* ct_barrier_u64: keeps the segment masks branch-free */
 
 /*
  * The frozen kernel uses GNU __int128 accumulators.  __int128 is a
@@ -161,9 +167,8 @@
  * `volatile`- qualified pointer, which makes each access a side-effecting
  * memory op: C99 6.7.3 forbids the optimizer from coalescing it into a
  * gather (or eliding it), so NO compiler (gcc/clang x -O0..-O3,-Os) emits
- * a gather/scatter for the scan.  This is C99 + -Wpedantic clean -- it
- * uses NO GNU inline __asm__ (which warns under -Wpedantic and would break
- * the Reference -Werror gate); `volatile` is ISO C.
+ * a gather/scatter for the scan.  `volatile` is ISO C, so this part needs
+ * no compiler extension.
  *
  * Like the frozen kernel, the hardened twins use GNU __int128
  * accumulators, so this block reuses the SAME documented -Wpedantic
@@ -193,13 +198,14 @@ SHUTTLE_LOG_CT_INLINE void shuttle_log_fetch_row_ct(
     for (k = 0; k <= SHUTTLE_LOG_POLY_DEGREE; k++)
         c[k] = 0;
     for (j = 0; j < SHUTTLE_LOG_POLY_SEGMENTS; j++) {
-        uint64_t m = shuttle_log_eqmask(j, sel); /* all-ones iff j==sel */
-        for (k = 0; k <= SHUTTLE_LOG_POLY_DEGREE; k++)
-            c[k] |=
-                (int64_t)(m &
-                          (uint64_t)t[(uint32_t)j *
-                                          (SHUTTLE_LOG_POLY_DEGREE + 1) +
-                                      (uint32_t)k]);
+        /* all-ones iff j==sel; the barrier keeps the OR branch-free */
+        uint64_t m = ct_barrier_u64(shuttle_log_eqmask(j, sel));
+        for (k = 0; k <= SHUTTLE_LOG_POLY_DEGREE; k++) {
+            uint64_t v = (uint64_t)t[(uint32_t)j *
+                                         (SHUTTLE_LOG_POLY_DEGREE + 1) +
+                                     (uint32_t)k];
+            c[k] |= (int64_t)(m & v); /* ct: no branch */
+        }
     }
 }
 
@@ -233,15 +239,15 @@ SHUTTLE_LOG_CT_INLINE void shuttle_log2_frac_q62_x2_ct(
     uint32_t j;
     int k;
     for (j = 0; j < SHUTTLE_LOG_POLY_SEGMENTS; j++) {
-        M0[j] = shuttle_log_eqmask(j, sel[0]);
-        M1[j] = shuttle_log_eqmask(j, sel[1]);
+        M0[j] = ct_barrier_u64(shuttle_log_eqmask(j, sel[0]));
+        M1[j] = ct_barrier_u64(shuttle_log_eqmask(j, sel[1]));
     }
     for (j = 0; j < SHUTTLE_LOG_POLY_SEGMENTS; j++) {
         int64_t v =
             (int64_t)t[(uint32_t)j * (SHUTTLE_LOG_POLY_DEGREE + 1) +
                        (uint32_t)SHUTTLE_LOG_POLY_DEGREE];
-        h0 |= (int64_t)(M0[j] & (uint64_t)v);
-        h1 |= (int64_t)(M1[j] & (uint64_t)v);
+        h0 |= (int64_t)(M0[j] & (uint64_t)v); /* ct: no branch */
+        h1 |= (int64_t)(M1[j] & (uint64_t)v); /* ct: no branch */
     }
     a0 = h0;
     a1 = h1;
@@ -251,8 +257,8 @@ SHUTTLE_LOG_CT_INLINE void shuttle_log2_frac_q62_x2_ct(
             int64_t v =
                 (int64_t)t[(uint32_t)j * (SHUTTLE_LOG_POLY_DEGREE + 1) +
                            (uint32_t)k];
-            c0 |= (int64_t)(M0[j] & (uint64_t)v);
-            c1 |= (int64_t)(M1[j] & (uint64_t)v);
+            c0 |= (int64_t)(M0[j] & (uint64_t)v); /* ct: no branch */
+            c1 |= (int64_t)(M1[j] & (uint64_t)v); /* ct: no branch */
         }
         a0 = (__int128)c0 + (__int128)shuttle_log_mulhi(a0, x_q64[0]);
         a1 = (__int128)c1 + (__int128)shuttle_log_mulhi(a1, x_q64[1]);

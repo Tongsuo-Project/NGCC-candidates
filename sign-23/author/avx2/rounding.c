@@ -66,13 +66,13 @@
  * the norm int64-overflow analysis, and the lift/hint/gate rationale.
  *
  * The CompressY round-to-nearest magic reciprocals (RCP_ALPHA_* /
- * SH_ROUND_* / ROUND_BIAS_* / ROUND_K_*) and the LOG2_ALPHA_H shift come from
- * the reproducible generator tools/gen_rounding.py (header
+ * SH_ROUND_* / ROUND_BIAS_* / ROUND_K_*) and the LOG2_ALPHA_H shift come
+ * from the reproducible generator tools/gen_rounding.py (header
  * tools/rounding_consts.h, included via -I../tools); they reproduce exact
  * integer round-to-nearest-ties-UP (toward +inf) over the full reachable
  * |v| < 2^20 range (proven exhaustively by the generator).  Ties-up is
- * SHIFT-INVARIANT so CompressY(y+StretchS(x)) = CompressY(y)+x holds for every
- * divisor; ties-away broke that identity on even divisors.
+ * SHIFT-INVARIANT so CompressY(y+StretchS(x)) = CompressY(y)+x holds for
+ * every divisor; ties-away broke that identity on even divisors.
  */
 #include "rounding.h"
 
@@ -83,6 +83,7 @@
 #include "reduce.h"   /* reduce_mod_2q / freeze / reduce32 */
 #include "rounding_consts.h" /* RCP_ALPHA_* / SH_ROUND_* / ROUND_BIAS_* / LOG2_ALPHA_H */
 #include "test/prof.h" /* PT_NTT_FWD/PW/INV -- ((void)0) unless PROF_TIME */
+#include "zeroize.h"
 
 /* A few scalar static folds are live only on the non-SIMD (#else) path;
  * the SIMD fork replaces them with their simd_* mirror.  Mark them so the
@@ -124,20 +125,20 @@ void poly_ntt_simd_import(poly16 *a);
 /* round_div_hup: round v/alpha to nearest, TIES UP (toward +inf), with the
  * per-divisor magic reciprocal (recip, shift, bias, koff) so no hardware
  * divide touches secret data.  Round-half-up is SHIFT-INVARIANT, which the
- * CompressY commitment-reconstruction identity requires (round-half-away was
- * NOT shift-invariant and broke the identity on even divisors -- see
+ * CompressY commitment-reconstruction identity requires (round-half-away
+ * was NOT shift-invariant and broke the identity on even divisors -- see
  * rounding.h / gen_rounding.py).  v is offset into the non-negative domain
  * (where ties-up == ties-away) by K*alpha, folded into `bias`; the proven
  * unsigned round is applied, then K is subtracted:
  *   q   = (2*v*recip + bias) >> shift  == round_half_up(v/alpha) + K
  *   res = q - koff                     == round_half_up(v/alpha)
- * The shifted operand 2*v*recip+bias = 2*(v+K*alpha)*recip + alpha*recip is
- * always >= 0 (v+K*alpha >= 0 for every reachable v), so the arithmetic shift
- * is an exact floor and NO sign mask / abs / re-sign is needed.
- * 2*v*recip+bias < 2^63 by the generator's int64-safety check, so the product
- * is computed in int64. */
-static int32_t round_div_hup(int32_t v, int64_t recip, int shift, int64_t bias,
-                             int32_t koff)
+ * The shifted operand 2*v*recip+bias = 2*(v+K*alpha)*recip + alpha*recip
+ * is always >= 0 (v+K*alpha >= 0 for every reachable v), so the arithmetic
+ * shift is an exact floor and NO sign mask / abs / re-sign is needed.
+ * 2*v*recip+bias < 2^63 by the generator's int64-safety check, so the
+ * product is computed in int64. */
+static int32_t round_div_hup(int32_t v, int64_t recip, int shift,
+                             int64_t bias, int32_t koff)
 {
     int64_t q = (2 * (int64_t)v * recip + bias) >> shift;
     return (int32_t)q - koff;
@@ -244,12 +245,12 @@ void compress_y(poly out[KVEC], const poly in[KVEC])
                    ROUND_K_1);
     /* block s: alpha_s over polys 1..ELL */
     for (p = 1; p < 1 + ELL; ++p)
-        compress_block(&out[p], &in[p], RCP_ALPHA_S, SH_ROUND_S, ROUND_BIAS_S,
-                       ROUND_K_S);
+        compress_block(&out[p], &in[p], RCP_ALPHA_S, SH_ROUND_S,
+                       ROUND_BIAS_S, ROUND_K_S);
     /* block e: alpha_e over polys 1+ELL..KVEC-1 */
     for (p = 1 + ELL; p < KVEC; ++p)
-        compress_block(&out[p], &in[p], RCP_ALPHA_E, SH_ROUND_E, ROUND_BIAS_E,
-                       ROUND_K_E);
+        compress_block(&out[p], &in[p], RCP_ALPHA_E, SH_ROUND_E,
+                       ROUND_BIAS_E, ROUND_K_E);
 }
 
 void stretch_s(poly out[KVEC], const poly in[KVEC])
@@ -468,6 +469,9 @@ static void compute_t_prof(poly *t, const poly16 *bh_i,
     for (k = 0; k < N; ++k)
         t->coeffs[k] = (int32_t)th.coeffs[k];
 #endif
+    shuttle_zeroize(&acc, sizeof(acc));
+    shuttle_zeroize(&prod, sizeof(prod));
+    shuttle_zeroize(&th, sizeof(th));
 }
 
 void mat_mul_2q(poly comY[EM], const poly yp[KVEC], const poly16 bhat[EM],
@@ -518,20 +522,22 @@ void mat_mul_2q(poly comY[EM], const poly yp[KVEC], const poly16 bhat[EM],
             const simdv vq = simdv_set1((int)Q);
             const simdv vdq = simdv_set1((int)DQ);
             for (k = 0; k < N; k += SIMD_W) {
-                simdv tv = simdv_add(simdv_load(&t.coeffs[k]),
-                                     simdv_load(&yp[1 + ELL + i].coeffs[k]));
-                tv = simd_freeze(tv);                 /* [0,q)           */
-                simdv v = simdv_add(tv, tv);          /* 2*t, [0,2q)     */
+                simdv tv =
+                    simdv_add(simdv_load(&t.coeffs[k]),
+                              simdv_load(&yp[1 + ELL + i].coeffs[k]));
+                tv = simd_freeze(tv);        /* [0,q)           */
+                simdv v = simdv_add(tv, tv); /* 2*t, [0,2q)     */
                 if (i == 0) {
                     /* RAW parity of y'_0 (signed): par = coeff & 1; v +=
-                     * q*par.  & 1 on the two's-complement int32 is the true
-                     * low bit, matching the scalar yp[0]&1. */
+                     * q*par.  & 1 on the two's-complement int32 is the
+                     * true low bit, matching the scalar yp[0]&1. */
                     simdv par =
                         simdv_and(simdv_load(&yp[0].coeffs[k]), vone);
                     v = simdv_add(v, simdv_mullo(vq, par));
                 }
                 /* v in [0,3q): v -= ((DQ-1-v)>>31) & DQ. */
-                simdv neg = simdv_srai(simdv_sub(simdv_sub(vdq, vone), v), 31);
+                simdv neg =
+                    simdv_srai(simdv_sub(simdv_sub(vdq, vone), v), 31);
                 v = simdv_sub(v, simdv_and(neg, vdq));
                 simdv_store(&comY[i].coeffs[k], v);
             }
@@ -562,7 +568,10 @@ void mat_mul_2q(poly comY[EM], const poly yp[KVEC], const poly16 bhat[EM],
             comY[i].coeffs[k] = v;
         }
 #endif
+        shuttle_zeroize(&t, sizeof(t));
     }
+    shuttle_zeroize(&x0h, sizeof(x0h));
+    shuttle_zeroize(xsh, sizeof(xsh));
 }
 
 void mat_mul_z1_2q(poly comY_tilde[EM], const poly z1[Z1LEN],
@@ -599,7 +608,8 @@ void mat_mul_z1_2q(poly comY_tilde[EM], const poly z1[Z1LEN],
 #ifdef SHUTTLE_ROUNDING_SIMD
         /* SIMD lift: v = 2*t (+ q*parity(z0) - q*parity(c) when i==0),
          * reduced to [0,2q) by one masked conditional ADD then one masked
-         * conditional SUBTRACT.  Bit-exact to the scalar sequence below. */
+         * conditional SUBTRACT.  Bit-exact to the scalar sequence below.
+         */
         {
             const simdv vone = simdv_set1(1);
             const simdv vq = simdv_set1((int)Q);
@@ -617,7 +627,8 @@ void mat_mul_z1_2q(poly comY_tilde[EM], const poly z1[Z1LEN],
                 /* +DQ if v<0 -> [0,3q) */
                 v = simdv_add(v, simdv_and(simdv_srai(v, 31), vdq));
                 /* -DQ if v>=DQ -> [0,2q) */
-                simdv neg = simdv_srai(simdv_sub(simdv_sub(vdq, vone), v), 31);
+                simdv neg =
+                    simdv_srai(simdv_sub(simdv_sub(vdq, vone), v), 31);
                 v = simdv_sub(v, simdv_and(neg, vdq));
                 simdv_store(&comY_tilde[i].coeffs[k], v);
             }
@@ -649,17 +660,17 @@ void keygen_bproduct(poly b0[EM], const poly16 agen[EM],
 {
     /* b_0 = agen + iNTT(hAgen o NTT(s)) + e   (mod q).  Same SIMD-NTT
      * machinery as mat_mul_2q: the canonical hAgen is imported ONCE into
-     * backend-native slot order (nttunpack, shuffle-only); the fresh secret
-     * s is forward-transformed via the SIMD NTT into native order; the
-     * pointwise/accumulate/invntt then stay within native order.  Byte-exact
-     * to the scalar oracle by the same argument as mat_mul_2q (validated by
-     * test_ntt_avx). */
+     * backend-native slot order (nttunpack, shuffle-only); the fresh
+     * secret s is forward-transformed via the SIMD NTT into native order;
+     * the pointwise/accumulate/invntt then stay within native order.
+     * Byte-exact to the scalar oracle by the same argument as mat_mul_2q
+     * (validated by test_ntt_avx). */
     poly16 shat[ELL];
     int i, j;
     unsigned k;
 #ifdef SHUTTLE_ROUNDING_SIMD
-    /* Import the canonical hAgen into native order ONCE (hoisted out of the
-     * EM row loop). */
+    /* Import the canonical hAgen into native order ONCE (hoisted out of
+     * the EM row loop). */
     poly16 hAgen_n[EM * ELL];
     for (i = 0; i < EM * ELL; ++i)
         import_cached(&hAgen_n[i], &hAgen[i]);
@@ -667,8 +678,8 @@ void keygen_bproduct(poly b0[EM], const poly16 agen[EM],
     const poly16 *hAgen_n = hAgen;
 #endif
 
-    /* NTT(s_j) ONCE per j, reused across all EM rows (shat widening hoisted
-     * out of the i-loop). */
+    /* NTT(s_j) ONCE per j, reused across all EM rows (shat widening
+     * hoisted out of the i-loop). */
     for (j = 0; j < ELL; ++j)
         poly_to_ntt_dom(&shat[j], &s[j]);
 
@@ -691,7 +702,7 @@ void keygen_bproduct(poly b0[EM], const poly16 agen[EM],
         th = acc;
 #ifdef SHUTTLE_ROUNDING_SIMD
         poly_invntt_tomont_simd(&th); /* -> [0,q) (canonicalized) */
-        /* Vectorized glue: v = agen + th + e, freeze to [0,q).  simd_freeze
+        /* Vectorized glue: v = agen + th + e, freeze to [0,q). simd_freeze
          * == scalar freeze; the int32 widen of the uint16 th/agen lanes is
          * lossless (both in [0,q) < 2^16). */
         {
@@ -704,6 +715,7 @@ void keygen_bproduct(poly b0[EM], const poly16 agen[EM],
                 v = simdv_add(v, simdv_load(&e[i].coeffs[k]));
                 simdv_store(&b0[i].coeffs[k], simd_freeze(v));
             }
+            shuttle_zeroize(thw, sizeof(thw));
         }
 #else
         poly_invntt_tomont(&th); /* -> (hAgen.s)_i in [0,q) */
@@ -713,7 +725,11 @@ void keygen_bproduct(poly b0[EM], const poly16 agen[EM],
             b0[i].coeffs[k] = freeze(v); /* [0,q) */
         }
 #endif
+        shuttle_zeroize(&acc, sizeof(acc));
+        shuttle_zeroize(&prod, sizeof(prod));
+        shuttle_zeroize(&th, sizeof(th));
     }
+    shuttle_zeroize(shat, sizeof(shat));
 }
 
 /* ====================================================================== *
@@ -793,8 +809,8 @@ void use_hint(poly comY_h[EM], poly z2p[EM], const poly h[EM],
             simdv c0 = (p == 0) ? simdv_load(&comY0p->coeffs[i])
                                 : simdv_setzero();
             simdv hb = simd_highbits_reduced(wt);
-            simdv cyh = simd_addmod_Hh(
-                simdv_add(simdv_load(&h[p].coeffs[i]), hb));
+            simdv cyh =
+                simd_addmod_Hh(simdv_add(simdv_load(&h[p].coeffs[i]), hb));
             simdv_store(&comY_h[p].coeffs[i], cyh);
             simdv app = simdv_add(simdv_mullo(valpha, cyh), c0);
             simdv even = simdv_sub(app, wt);

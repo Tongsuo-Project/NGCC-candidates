@@ -45,38 +45,23 @@
  */
 #include "poly_ntt.h"
 
-/* ---- one-shot init of the scalar twiddle/scale tables (used by both the
- * scheme-facing canonical path and the test wrappers' nttunpack source).
- * ---- */
-static int s_ntt_inited = 0;
-static void ensure_init(void)
-{
-    if (!s_ntt_inited) {
-        ntt_ref_init();
-        s_ntt_inited = 1;
-    }
-}
-
 /* ===================================================================== *
  *  Scheme-facing shim: CANONICAL / scalar convention (byte-exact).      *
  * ===================================================================== */
 
 void poly_ntt(poly16 *a)
 {
-    ensure_init();
     ntt_ref(
         a->coeffs); /* normal-in -> canonical bit-reversed NTT, [0,q) */
 }
 
 void poly_invntt_tomont(poly16 *a)
 {
-    ensure_init();
     invntt_tomont_ref(a->coeffs); /* -> [0,q); bare round-trip = a*R */
 }
 
 void poly_pointwise_montgomery(poly16 *c, const poly16 *a, const poly16 *b)
 {
-    ensure_init();
     pointwise_ref(a->coeffs, b->coeffs,
                   c->coeffs); /* c = a*b*R^-1, [0,q) */
 }
@@ -85,7 +70,6 @@ void poly_ntt_canonical(poly16 *a)
 {
     /* Canonical (ref bit-reversed) wire order == the scheme NTT order
      * here. */
-    ensure_init();
     ntt_ref(a->coeffs);
 }
 

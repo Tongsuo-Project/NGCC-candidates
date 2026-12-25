@@ -68,7 +68,7 @@ is_fork() {
     # scalar ref (KAT-locked: the mod-2q lift downstream is unchanged scalar).
     if [ "$backend" = "avx2" ] || [ "$backend" = "avx512" ]; then
         case "$1" in
-        sampler.c | polyvec.c | rounding.c) return 0 ;;
+        sampler.c | polyvec.c | rounding.c | irs.c | poly.c) return 0 ;;
         esac
     fi
     case "$1" in

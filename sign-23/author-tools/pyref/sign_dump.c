@@ -18,7 +18,7 @@
 #include "rans.h" /* SIG_RAW_PACKED_BYTES / SIG_PACKED_BYTES */
 
 int crypto_sign_keypair_xi(uint8_t *pk, uint8_t *sk,
-                           const uint8_t xi[SEEDBYTES]);
+                           const uint8_t xi[SECRETSEEDBYTES]);
 int crypto_sign_signature_rnd(uint8_t *sig, size_t *siglen, const uint8_t *m,
                               size_t mlen, const uint8_t *sk,
                               const uint8_t rnd[/*RNDBYTES*/]);
@@ -47,12 +47,12 @@ int main(void)
     size_t siglen = 0;
 
     /* fixed deterministic inputs (must match the Python driver). */
-    uint8_t xi[SEEDBYTES];
+    uint8_t xi[SECRETSEEDBYTES];
     uint8_t rnd[SEEDBYTES]; /* RNDBYTES == SEEDBYTES */
     uint8_t msg[33];
     int i;
 
-    for (i = 0; i < (int)SEEDBYTES; ++i)
+    for (i = 0; i < (int)SECRETSEEDBYTES; ++i)
         xi[i] = (uint8_t)(0x10 + i);
     for (i = 0; i < (int)SEEDBYTES; ++i)
         rnd[i] = (uint8_t)(0xA0 + i);

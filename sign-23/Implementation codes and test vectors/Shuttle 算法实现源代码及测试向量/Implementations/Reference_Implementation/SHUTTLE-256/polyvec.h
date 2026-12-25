@@ -67,7 +67,9 @@
 /* RNDBYTES: the per-signature randomness length fed to ExpandSigningSeeds.
  * For deterministic/KAT signing this is a fixed value owned by Sign;
  * this header only fixes the byte LENGTH (= SEEDBYTES, the Dilithium rnd
- * width).
+ * width).  lambda bits suffice: rnd is only ever hashed together with the
+ * 2*lambda-bit secret K, so a guess of rnd alone cannot be checked against
+ * public data.
  */
 #ifndef RNDBYTES
 #    define RNDBYTES SEEDBYTES
@@ -83,13 +85,13 @@
  * masterSeed K(CHALLENGESEEDBYTES).  KeyGen passes kappa>=1. */
 #define EXPAND_SEEDS_BYTES (5 * LAMBDA / 8) /* 80 / 160 / 320 */
 void expand_seeds(uint8_t T[EXPAND_SEEDS_BYTES],
-                  const uint8_t xi[SEEDBYTES], uint32_t kappa);
+                  const uint8_t xi[SECRETSEEDBYTES], uint32_t kappa);
 
-/* seedY (len = SEEDBYTES) = ExpandSigningSeeds(0x01 || K || rnd || mu ||
- *                                              IntToBytes(kappa,4)).
- * K = masterSeed (CHALLENGESEEDBYTES), rnd (RNDBYTES), mu
- * (CHALLENGESEEDBYTES).  Sign passes the CURRENT kappa (first iter 0). */
-void expand_signing_seeds(uint8_t seedY[SEEDBYTES],
+/* seedY (len = SECRETSEEDBYTES) = ExpandSigningSeeds(0x01 || K || rnd ||
+ * mu || IntToBytes(kappa,4)). K = masterSeed (CHALLENGESEEDBYTES), rnd
+ * (RNDBYTES), mu (CHALLENGESEEDBYTES).  Sign passes the CURRENT kappa
+ * (first iter 0). */
+void expand_signing_seeds(uint8_t seedY[SECRETSEEDBYTES],
                           const uint8_t K[CHALLENGESEEDBYTES],
                           const uint8_t rnd[RNDBYTES],
                           const uint8_t mu[CHALLENGESEEDBYTES],
@@ -128,7 +130,7 @@ void sample_c(poly *c, const uint8_t seedC[CHALLENGESEEDBYTES]);
 /* y: KVEC (= 1+ELL+EM) polys, flattened across 16 lanes; each coeff is a
  * wide discrete-Gaussian sample (scheme/coefficient domain, signed int32).
  */
-void sample_y(poly y[KVEC], const uint8_t seedY[SEEDBYTES]);
+void sample_y(poly y[KVEC], const uint8_t seedY[SECRETSEEDBYTES]);
 
 /* ===================================================================== *
  *  gauss_stream -- persistent per-lane XOF buffer for the wide sampler   *
@@ -176,7 +178,7 @@ void sample_y(poly y[KVEC], const uint8_t seedY[SEEDBYTES]);
 typedef struct {
     xof_ctx ctx;         /* persisted per-lane xof256 state            */
     uint8_t tag;         /* domain-separation tag (DS_SAMPLE_Y)        */
-    const uint8_t *seed; /* lane seed (SEEDBYTES)                      */
+    const uint8_t *seed; /* lane seed (seed_y or seedsk)              */
     uint16_t lane;       /* logical stream index 0..15                 */
     size_t pos, avail;   /* cursor into buf                            */
     size_t fill_count;   /* number of XOF blocks already produced      */

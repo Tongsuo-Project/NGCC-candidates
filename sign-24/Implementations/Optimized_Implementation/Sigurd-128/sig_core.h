@@ -25,7 +25,7 @@ enum
     opennum = 160,
     SIGMA_REPETITIONS = 10,
     TAIL_POLY_LEN = 5,
-    EXTRA_RANDOM_TAIL = opennum,
+    EXTRA_RANDOM_TAIL = opennum + 1,
     TAIL_LEN = SIGMA_REPETITIONS + TAIL_POLY_LEN + EXTRA_RANDOM_TAIL,
     N_PRIME_LEN = (M / 6) + TAIL_LEN,
     N = 4 * N_PRIME_LEN,
@@ -292,6 +292,7 @@ int sig_deserialize_signature(
     size_t *commitment_open_hash_count,
     RawGF2EX e_hat_encoded_commitment_open_output[opennum]);
 
+int sig_drng_bytes(unsigned char *out, size_t len);
 int sig_run_self_test(void);
 
 #ifdef __cplusplus

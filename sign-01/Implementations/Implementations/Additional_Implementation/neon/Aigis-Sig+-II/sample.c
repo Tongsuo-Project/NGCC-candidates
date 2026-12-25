@@ -283,7 +283,7 @@ int32_t rej_uniform_s(int32_t * a, int32_t *cur, uint8_t *buf, int32_t buflen)
 	const __m256i shift = _mm256_set_epi32(2, 4, 6, 0, 2, 4, 6, 0);
 	const __m256i permu = _mm256_set_epi32(5, 4, 3, 2, 3, 2, 1, 0);
 
-	while (pos + 22 <= buflen)
+	while (ctr + 8 <= PARAM_N && pos + 22 <= buflen)
 	{
 		d = _mm256_loadu_si256((__m256i *)&buf[pos]);
 		tmp = _mm256_permutevar8x32_epi32(d, permu);
@@ -665,7 +665,7 @@ static void uniform_x4(keccakx4_state *state, poly *r0, poly *r1, poly *r2, poly
     int len0, len1 , len2, len3;
     int pos0, pos1 , pos2, pos3;
 	int nblock = (REJ_UNIFORM_BYTES) / KDF128RATE;
-	ALIGN(32) uint8_t buf[4][nblock * SHAKE128_RATE];
+	ALIGN(32) uint8_t buf[4][(REJ_UNIFORM_BYTES / KDF128RATE) * SHAKE128_RATE + 32];
     const int nonce_pos = SEEDBYTES >> 3;
 
     uint64_t *rho64 = rho;
@@ -686,6 +686,8 @@ static void uniform_x4(keccakx4_state *state, poly *r0, poly *r1, poly *r2, poly
     state->s[20] = _mm256_set1_epi64x(0x1ULL << 63);
 
     shake128_squeezeblocks4x(buf[0], buf[1], buf[2],  buf[3], nblock, state->s);
+    for (int i = 0; i < 4; ++i)
+        memset(buf[i] + (REJ_UNIFORM_BYTES / KDF128RATE) * SHAKE128_RATE, 0, 32);
 
     len0 = nblock * SHAKE128_RATE;
     len1 = nblock * SHAKE128_RATE;

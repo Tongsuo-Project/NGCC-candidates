@@ -8,7 +8,7 @@
  *       test/test_sign.c sign.c polyvec.c sampler.c sampler_u.c irs.c \
  *       rounding.c packing.c poly.c poly_ntt.c reduce.c rans.c \
  *       approx_exp.c approx_log.c symmetric.c ntt/<qset>/ntt_ref.c \
- *       drng.c auxfunc.c -o out/test_sign_<m>
+ *       sm3xof.c -o out/test_sign_<m>
  *   (drop -DSIG_RAW to exercise the rANS wire format.)
  *
  * Coverage:
@@ -30,18 +30,31 @@
 #include "api.h"
 #include "params.h"
 #include "rans.h" /* SIG_RAW_PACKED_BYTES / SIG_PACKED_BYTES */
+#include "zeroize.h"
 
 /* The xi/rnd-driven internal entry points (sign.c). */
 int crypto_sign_keypair_xi(uint8_t *pk, uint8_t *sk,
-                           const uint8_t xi[SEEDBYTES]);
+                           const uint8_t xi[SECRETSEEDBYTES]);
 int crypto_sign_signature_rnd(uint8_t *sig, size_t *siglen,
                               const uint8_t *m, size_t mlen,
                               const uint8_t *sk,
                               const uint8_t rnd[/*RNDBYTES==SEEDBYTES*/]);
-/* keygen attempt counter (sign.c diagnostic): == kappa at acceptance. */
-extern uint32_t shuttle_last_keygen_attempts;
-/* sign attempt counter (sign.c diagnostic): Sign-loop iterations at accept. */
-extern uint32_t shuttle_last_sign_attempts;
+#ifdef SHUTTLE_BENCH
+#    if defined(__GNUC__) || defined(__clang__)
+#        pragma GCC diagnostic push
+#        pragma GCC diagnostic ignored "-Wpedantic"
+#    endif
+#    if defined(_MSC_VER)
+#        define SHUTTLE_TLS __declspec(thread)
+#    else
+#        define SHUTTLE_TLS _Thread_local
+#    endif
+extern SHUTTLE_TLS uint32_t shuttle_last_keygen_attempts;
+extern SHUTTLE_TLS uint32_t shuttle_last_sign_attempts;
+#    if defined(__GNUC__) || defined(__clang__)
+#        pragma GCC diagnostic pop
+#    endif
+#endif
 
 #if defined(SIG_RAW)
 #    define SIG_BYTES SIG_RAW_PACKED_BYTES
@@ -81,7 +94,7 @@ int main(void)
     uint8_t *sk2 = malloc(CRYPTO_SECRETKEYBYTES);
     uint8_t *sig = malloc(SIG_BYTES);
     uint8_t *sig2 = malloc(SIG_BYTES);
-    uint8_t xi[SEEDBYTES];
+    uint8_t xi[SECRETSEEDBYTES];
     uint8_t rnd[SEEDBYTES]; /* RNDBYTES == SEEDBYTES */
     uint8_t msg[128];
 
@@ -120,37 +133,40 @@ int main(void)
             fill_rand(xi, sizeof xi);
             if (crypto_sign_keypair_xi(pk, sk, xi) == 0) {
                 kg_ok++;
+#ifdef SHUTTLE_BENCH
                 total_attempts += shuttle_last_keygen_attempts;
+#endif
             }
         }
-        /* accept rate = #keygens / total internal kappa attempts. */
-        double accept_rate =
-            total_attempts ? (double)kg_ok / (double)total_attempts : 0.0;
-        printf(
-            "[b] keygen converged %d/%d; mean attempts=%.2f; "
-            "norm-window accept rate=%.1f%% (spec ~34/47/38%%)\n",
-            kg_ok, NKG,
-            kg_ok ? (double)total_attempts / (double)kg_ok : 0.0,
-            100.0 * accept_rate);
         if (kg_ok != NKG) {
             printf(
                 "  FAIL: keygen failed to converge -- norm window "
                 "mis-set?\n");
             fails++;
         }
-        /* Sanity band: the gate must actually trigger (rate well below
-         * 100%) yet keygen must converge (rate well above 0).  The exact
-         * per-mode figure is validated against the Python ref separately;
-         * here
-         * we only assert the gate is live and in a plausible 15-70% band.
-         */
-        if (accept_rate >= 0.95 || accept_rate <= 0.05) {
+#ifdef SHUTTLE_BENCH
+        {
+            double accept_rate =
+                total_attempts ? (double)kg_ok / (double)total_attempts
+                               : 0.0;
             printf(
-                "  FAIL: norm-window accept rate %.1f%% implausible "
-                "(gate not triggering or over-rejecting)\n",
+                "[b] keygen converged %d/%d; mean attempts=%.2f; "
+                "norm-window accept rate=%.1f%% (spec ~34/47/38%%)\n",
+                kg_ok, NKG,
+                kg_ok ? (double)total_attempts / (double)kg_ok : 0.0,
                 100.0 * accept_rate);
-            fails++;
+            if (accept_rate >= 0.95 || accept_rate <= 0.05) {
+                printf(
+                    "  FAIL: norm-window accept rate %.1f%% implausible "
+                    "(gate not triggering or over-rejecting)\n",
+                    100.0 * accept_rate);
+                fails++;
+            }
         }
+#else
+        (void)total_attempts;
+        printf("[b] keygen converged %d/%d\n", kg_ok, NKG);
+#endif
     }
 
     /* ---- (c-d) one keygen -> sign -> verify accept ---- */
@@ -225,15 +241,27 @@ int main(void)
             if (pk2[SEEDBYTES + 5] == saved)
                 pk2[SEEDBYTES + 5] ^= 0x02;
             v = crypto_sign_verify(sig, siglen, msg, sizeof msg, pk2);
-            /* A tampered pk must be REJECTED; the reject may surface either
-             * as -1 (commitment/hash mismatch) or as -2 (pkDecode: the
-             * flipped byte pushes a packed b coefficient out of range).
-             * Both are correct rejections -- which one fires depends on the
-             * key's concrete coefficient values, so accept either. */
-            if (v != -1 && v != -2) {
+            /* A tampered pk must be REJECTED with -1 (whether pkDecode
+             * rejects an out-of-range b coefficient or the commitment
+             * check fails). */
+            if (v != -1) {
                 printf(
                     "[e] FAIL: tampered-pk verify returned %d "
-                    "(expected -1 or -2)\n",
+                    "(expected -1)\n",
+                    v);
+                fails++;
+            }
+            /* Explicitly force unpack_pk failure (all-0xFF b body -> every
+             * b1 == 2^d_b - 1 >= ceil(q / alpha_b)) and verify it returns
+             * -1 (reject). */
+            memcpy(pk2, pk, CRYPTO_PUBLICKEYBYTES);
+            memset(pk2 + SEEDBYTES, 0xFF,
+                   CRYPTO_PUBLICKEYBYTES - SEEDBYTES);
+            v = crypto_sign_verify(sig, siglen, msg, sizeof msg, pk2);
+            if (v != -1) {
+                printf(
+                    "[e] FAIL: malformed-pk (unpack_pk fail) verify "
+                    "returned %d (expected -1)\n",
                     v);
                 fails++;
             }
@@ -304,11 +332,12 @@ int main(void)
         }
     }
 
-    /* ---- (h) Sign per-iteration acceptance rate (the B_v + sigEncode gate) --
-     * One fixed key, many random messages; accumulate the Sign-loop iteration
-     * count.  per-iteration accept = #signs / total iterations.  With round-
-     * half-up CompressY the commitment-reconstruction identity holds, so this
-     * should be ~1.0 (mean iters ~1.0) at EVERY security level. */
+    /* ---- (h) Sign per-iteration acceptance rate (the B_v + sigEncode
+     * gate) -- One fixed key, many random messages; accumulate the
+     * Sign-loop iteration count.  per-iteration accept = #signs / total
+     * iterations.  With round- half-up CompressY the
+     * commitment-reconstruction identity holds, so this should be ~1.0
+     * (mean iters ~1.0) at EVERY security level. */
     {
         const int NS = 4000;
         unsigned long total_iters = 0;
@@ -319,20 +348,95 @@ int main(void)
                 size_t sl = 0;
                 fill_rand(rnd, sizeof rnd);
                 fill_rand(msg, sizeof msg);
-                if (crypto_sign_signature_rnd(sig, &sl, msg, sizeof msg, sk,
-                                              rnd) == 0) {
+                if (crypto_sign_signature_rnd(sig, &sl, msg, sizeof msg,
+                                              sk, rnd) == 0) {
+#ifdef SHUTTLE_BENCH
                     total_iters += shuttle_last_sign_attempts;
+#endif
                     ns_ok++;
                 }
             }
         }
-        printf("[h] sign accept: %d/%d signed; mean iters=%.4f; "
-               "per-iter accept=%.4f\n",
-               ns_ok, NS,
-               ns_ok ? (double)total_iters / (double)ns_ok : 0.0,
-               total_iters ? (double)ns_ok / (double)total_iters : 0.0);
+#ifdef SHUTTLE_BENCH
+        printf(
+            "[h] sign accept: %d/%d signed; mean iters=%.4f; "
+            "per-iter accept=%.4f\n",
+            ns_ok, NS, ns_ok ? (double)total_iters / (double)ns_ok : 0.0,
+            total_iters ? (double)ns_ok / (double)total_iters : 0.0);
+#else
+        (void)total_iters;
+        printf("[h] sign accept: %d/%d signed\n", ns_ok, NS);
+#endif
     }
 
+    /* ---- (i) Standalone crypto_sign_keypair draws fresh randomness ----
+     */
+    {
+        uint8_t zero_xi[SECRETSEEDBYTES];
+        uint8_t *pk_zero = (uint8_t *)malloc(CRYPTO_PUBLICKEYBYTES);
+        uint8_t *sk_zero = (uint8_t *)malloc(CRYPTO_SECRETKEYBYTES);
+        size_t sl = 0;
+
+        memset(zero_xi, 0, sizeof zero_xi);
+        if (crypto_sign_keypair(NULL, sk) != -2 ||
+            crypto_sign_keypair(pk, NULL) != -2) {
+            printf("[i] FAIL: crypto_sign_keypair NULL guard\n");
+            fails++;
+        }
+        if (crypto_sign_keypair_xi(pk_zero, sk_zero, zero_xi) != 0 ||
+            crypto_sign_keypair(pk, sk) != 0 ||
+            crypto_sign_keypair(pk2, sk2) != 0) {
+            printf("[i] FAIL: crypto_sign_keypair returned nonzero\n");
+            fails++;
+        } else if (memcmp(pk, pk2, CRYPTO_PUBLICKEYBYTES) == 0 ||
+                   memcmp(sk, sk2, CRYPTO_SECRETKEYBYTES) == 0 ||
+                   memcmp(pk, pk_zero, CRYPTO_PUBLICKEYBYTES) == 0) {
+            printf("[i] FAIL: crypto_sign_keypair reused or zeroed xi\n");
+            fails++;
+        } else {
+            fill_rand(msg, sizeof msg);
+            if (crypto_sign_signature(sig, &sl, msg, sizeof msg, sk) !=
+                    0 ||
+                crypto_sign_verify(sig, sl, msg, sizeof msg, pk) != 0 ||
+                crypto_sign_verify(sig, sl, msg, sizeof msg, pk2) != -1) {
+                printf(
+                    "[i] FAIL: crypto_sign_keypair "
+                    "round-trip/cross-key\n");
+                fails++;
+            } else {
+                printf(
+                    "[i] crypto_sign_keypair fresh randomness + verify "
+                    "OK\n");
+            }
+        }
+        shuttle_zeroize(sk_zero, CRYPTO_SECRETKEYBYTES);
+        free(pk_zero);
+        free(sk_zero);
+    }
+
+    /* ---- (j) shuttle_zeroize unit check ---- */
+    {
+        uint8_t zbuf[128];
+        uint8_t zref[128];
+        memset(zbuf, 0xA5, sizeof zbuf);
+        memset(zref, 0, sizeof zref);
+        shuttle_zeroize(NULL, 64);
+        shuttle_zeroize(zbuf, 0);
+        if (zbuf[0] != 0xA5u) {
+            printf("[j] FAIL: shuttle_zeroize(len=0) touched buffer\n");
+            fails++;
+        }
+        shuttle_zeroize(zbuf, sizeof zbuf);
+        if (memcmp(zbuf, zref, sizeof zbuf) != 0) {
+            printf("[j] FAIL: shuttle_zeroize did not clear buffer\n");
+            fails++;
+        } else {
+            printf("[j] shuttle_zeroize OK\n");
+        }
+    }
+
+    shuttle_zeroize(sk, CRYPTO_SECRETKEYBYTES);
+    shuttle_zeroize(sk2, CRYPTO_SECRETKEYBYTES);
     free(pk);
     free(sk);
     free(pk2);

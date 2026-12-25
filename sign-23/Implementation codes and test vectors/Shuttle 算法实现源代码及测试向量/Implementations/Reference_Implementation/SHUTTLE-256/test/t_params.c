@@ -24,6 +24,8 @@ _Static_assert((INT64_C(1) << DQ_BITS) >= Q, "2^DQ_BITS >= Q");
 _Static_assert((INT64_C(1) << (DQ_BITS - 1)) < Q, "DQ_BITS is tight (ceil)");
 _Static_assert(DQ == 2 * Q, "DQ == 2*Q");
 _Static_assert(SEEDBYTES == LAMBDA / 8, "SEEDBYTES == lambda/8");
+_Static_assert(SECRETSEEDBYTES == 2 * LAMBDA / 8,
+               "SECRETSEEDBYTES == 2*lambda/8");
 _Static_assert(CHALLENGESEEDBYTES == LAMBDA / 4, "CHALLENGESEEDBYTES == lambda/4");
 _Static_assert(CHALLENGE_PACKEDBYTES == (N + 7) / 8, "CHALLENGE_PACKEDBYTES == (N+7)/8");
 _Static_assert(CRYPTO_PUBLICKEYBYTES == SEEDBYTES + EM * POLYPK_PACKEDBYTES,
@@ -54,6 +56,7 @@ int main(void)
     printf("KVEC                  = %d\n", KVEC);
     printf("Z1LEN                 = %d\n", Z1LEN);
     printf("SEEDBYTES             = %d\n", SEEDBYTES);
+    printf("SECRETSEEDBYTES       = %d\n", SECRETSEEDBYTES);
     printf("CHALLENGESEEDBYTES    = %d\n", CHALLENGESEEDBYTES);
     printf("DB_BITS               = %d\n", DB_BITS);
     printf("HH                    = %d\n", HH);

@@ -33,7 +33,7 @@ if [ "$XMODE" = "SHA3" ]; then
     XOF="symmetric.c fips202.c drng.c auxfunc.c"
 else
     MODEFLAG=""
-    XOF="symmetric.c drng.c auxfunc.c"
+    XOF="symmetric.c sm3xof.c drng.c auxfunc.c"
 fi
 
 SCHEME="SIG_AlgorithmInstance.c sign.c polyvec.c sampler.c sampler_u.c irs.c \

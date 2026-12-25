@@ -21,13 +21,13 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "packing.h"
 #include "params.h"
 #include "poly.h"
 #include "poly_ntt.h"
-#include "packing.h"
-#include "reduce.h"
-#include "drng.h"
 #include "rans.h"
+#include "reduce.h"
+#include "sm3xof.h"
 
 /* ---- deterministic xorshift64 (mirrored in Python xcheck) ---- */
 static uint64_t XS;
@@ -40,8 +40,14 @@ static uint64_t xs(void)
     XS = x;
     return x;
 }
-static void xs_seed(uint64_t s) { XS = s ? s : 0x123456789abcdef0ULL; }
-static uint32_t xs32(void) { return (uint32_t)(xs() & 0xffffffffu); }
+static void xs_seed(uint64_t s)
+{
+    XS = s ? s : 0x123456789abcdef0ULL;
+}
+static uint32_t xs32(void)
+{
+    return (uint32_t)(xs() & 0xffffffffu);
+}
 
 static void put_hex(const char *tag, const uint8_t *p, size_t n)
 {
@@ -62,35 +68,39 @@ int main(void)
         uint8_t nonce[64];
         for (int i = 0; i < 64; ++i)
             nonce[i] = (uint8_t)(0x30 + (i % 16)); /* fixed pattern */
-        DRNG_ctx d;
-        init_random_number(&d, nonce, 64);
+        sm3xof_ctx d;
+        sm3xof_init(&d, nonce, 64);
         /* a sequence of draws of varying byte length (all whole-byte) */
         static const int draws[] = {16, 32, 33, 64, 80, 100, 1, 7};
         uint8_t buf[256];
         for (unsigned k = 0; k < sizeof draws / sizeof draws[0]; ++k) {
             int nb = draws[k];
             memset(buf, 0, sizeof buf);
-            get_random_number(&d, buf, (unsigned long long)nb * 8);
+            sm3xof_squeeze(&d, buf, (size_t)nb);
             char tag[32];
             sprintf(tag, "DRNG[%d]", nb);
             put_hex(tag, buf, (size_t)nb);
         }
     }
 
-    /* ---- (2) reduce32 / freeze / reduce_mod_2q on fixed int32 probes ---- */
+    /* ---- (2) reduce32 / freeze / reduce_mod_2q on fixed int32 probes
+     * ---- */
     {
         int32_t probes[16];
         for (int i = 0; i < 16; ++i)
             probes[i] = (int32_t)xs32();
         for (int i = 0; i < 16; ++i) {
-            printf("RED32 %d %d\n", (int)probes[i], (int)reduce32(probes[i]));
-            printf("FREEZE %d %d\n", (int)probes[i], (int)freeze(probes[i]));
+            printf("RED32 %d %d\n", (int)probes[i],
+                   (int)reduce32(probes[i]));
+            printf("FREEZE %d %d\n", (int)probes[i],
+                   (int)freeze(probes[i]));
             printf("RED2Q %d %d\n", (int)probes[i],
                    (int)reduce_mod_2q(probes[i]));
         }
     }
 
-    /* ---- (3) NTT: forward of a fixed [0,q) poly (canonical order) ---- */
+    /* ---- (3) NTT: forward of a fixed [0,q) poly (canonical order) ----
+     */
     {
         poly16 a;
         for (int k = 0; k < N; ++k)
@@ -119,7 +129,8 @@ int main(void)
         put_hex("INVNTT", out, 2 * N);
     }
 
-    /* ---- (4) packing: pack_pk / pack_sk / pack_com on fixed inputs ---- */
+    /* ---- (4) packing: pack_pk / pack_sk / pack_com on fixed inputs ----
+     */
     {
         uint8_t seedA[SEEDBYTES];
         for (int i = 0; i < SEEDBYTES; ++i)
@@ -128,8 +139,9 @@ int main(void)
         for (int i = 0; i < EM; ++i)
             for (int k = 0; k < N; ++k)
                 b[i].coeffs[k] =
-                    (int32_t)((xs32() % (uint32_t)(((Q) + ALPHA_B - 1) / ALPHA_B))
-                              * ALPHA_B);
+                    (int32_t)((xs32() %
+                               (uint32_t)(((Q) + ALPHA_B - 1) / ALPHA_B)) *
+                              ALPHA_B);
         uint8_t *pk = malloc(CRYPTO_PUBLICKEYBYTES);
         pack_pk(pk, seedA, b);
         put_hex("PK", pk, CRYPTO_PUBLICKEYBYTES);

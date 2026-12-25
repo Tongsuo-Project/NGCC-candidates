@@ -188,14 +188,14 @@ static void make_valid_sig(poly z1[Z1LEN], poly h[EM])
         int32_t z = draw_gauss(sz0);
         int32_t head = clamp_head(z >> RANS_B0, RANS_Q0_LO, RANS_Q0_N);
         int32_t low = z & ((1 << RANS_B0) - 1);
-        z1[0].coeffs[k] = (head << RANS_B0) | low;
+        z1[0].coeffs[k] = head * (1 << RANS_B0) + low;
     }
     for (int i = 0; i < ELL; i++)
         for (int k = 0; k < N; k++) {
             int32_t z = draw_gauss(szs);
             int32_t head = clamp_head(z >> RANS_BS, RANS_QS_LO, RANS_QS_N);
             int32_t low = z & ((1 << RANS_BS) - 1);
-            z1[i + 1].coeffs[k] = (head << RANS_BS) | low;
+            z1[i + 1].coeffs[k] = head * (1 << RANS_BS) + low;
         }
     /* hint: concentrate near 0 (the bimodal law's dominant mass), in
      * [0,H_h). ~80% at 0, ~17% at 1, rest at 2 -- matches the entropy ~1

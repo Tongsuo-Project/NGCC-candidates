@@ -593,6 +593,8 @@ static size_t elements_per_block(uint64_t buffer_bytes)
     return (size_t)(buffer_bytes / sizeof(uint16_t));
 }
 
+static void ensure_eval_tables(void);
+
 int rs_init_(int version)
 {
     RsencodeResult result;
@@ -603,6 +605,7 @@ int rs_init_(int version)
     }
     /* Initialize every backend before marking the encoder ready for public use. */
     ensure_tables();
+    ensure_eval_tables();
     result = ensure_fixed_tables();
     if (result != Rsencode_Success)
     {

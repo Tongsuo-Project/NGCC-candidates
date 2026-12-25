@@ -73,6 +73,7 @@ def params(set_id):
     ell, em = p["ELL"], p["EM"]
     # derived seed/hash byte lengths (params.h)
     p["SEEDBYTES"] = p["LAMBDA"] // 8
+    p["SECRETSEEDBYTES"] = 2 * p["LAMBDA"] // 8  # xi, seed_y
     p["CHALLENGESEEDBYTES"] = p["LAMBDA"] // 4
     p["DQ"] = 2 * q
     p["KVEC"] = 1 + ell + em

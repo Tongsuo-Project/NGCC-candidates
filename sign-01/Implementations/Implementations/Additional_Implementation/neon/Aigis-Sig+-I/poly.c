@@ -1959,7 +1959,7 @@ void polyz_unpack(poly *r, const uint8_t *a)
 		pos += SZBITS;
 	}
 }
-void polyw1_pack(unsigned char r[POLW1_SIZE_PACKED + 4], const poly *a)
+void polyw1_pack(unsigned char r[POLW1_SIZE_PACKED], const poly *a)
 {
 #if PARAM_Q / ALPHA > 16 || PARAM_Q / ALPHA < 3
 #error "polyw1_pack() assumes 2 < PARAM_Q/ALPHA -1 <= 16"
@@ -1998,6 +1998,7 @@ void polyw1_pack(unsigned char r[POLW1_SIZE_PACKED + 4], const poly *a)
 		_mm_storeu_si128((__m128i *)&r[16 * i], t);
 	}
 #elif PARAM_Q / ALPHA > 4
+	ALIGN(32) uint8_t encoded[16];
 	const __m256i permu = _mm256_set_epi32(7, 3, 6, 2, 5, 1, 4, 0);
 	const __m256i permu2 = _mm256_set_epi32(7, 7, 7, 7, 6, 4, 2, 0);
 	const __m256i lomask16 = _mm256_set1_epi16(0x7);
@@ -2011,7 +2012,7 @@ void polyw1_pack(unsigned char r[POLW1_SIZE_PACKED + 4], const poly *a)
 										 15, 15, 15, 15, 14, 13, 12, 10,
 										 9, 8, 6, 5, 4, 2, 1, 0);
 
-	for (i = 0; i < PARAM_N / 32; i++)
+	for (i = 0; i < PARAM_N / 32 - 1; i++)
 	{
 		d0 = _mm256_loadu_si256((__m256i *)&a->coeffs[32 * i]);
 		d1 = _mm256_loadu_si256((__m256i *)&a->coeffs[32 * i + 8]);
@@ -2043,6 +2044,37 @@ void polyw1_pack(unsigned char r[POLW1_SIZE_PACKED + 4], const poly *a)
 
 		_mm_storeu_si128((__m128i *)&r[12 * i], _mm256_castsi256_si128(d0));
 	}
+
+	d0 = _mm256_loadu_si256((__m256i *)&a->coeffs[32 * i]);
+	d1 = _mm256_loadu_si256((__m256i *)&a->coeffs[32 * i + 8]);
+	d2 = _mm256_loadu_si256((__m256i *)&a->coeffs[32 * i + 16]);
+	d3 = _mm256_loadu_si256((__m256i *)&a->coeffs[32 * i + 24]);
+	d0 = _mm256_packus_epi32(d0, d1);
+	d1 = _mm256_packus_epi32(d2, d3);
+	d0 = _mm256_packus_epi16(d0, d1);
+
+	d0 = _mm256_permutevar8x32_epi32(d0, permu);
+
+	d1 = _mm256_and_si256(d0, himask16);
+	d0 = _mm256_and_si256(d0, lomask16);
+	d1 = _mm256_srli_epi16(d1, 5);
+	d0 = _mm256_or_si256(d0, d1);
+
+	d1 = _mm256_and_si256(d0, himask32);
+	d0 = _mm256_and_si256(d0, lomask32);
+	d1 = _mm256_srli_epi32(d1, 10);
+	d1 = _mm256_or_si256(d0, d1);
+
+	d0 = _mm256_blend_epi32(d1, zero, 0xAA);
+	d1 = _mm256_blend_epi32(zero, d1, 0xAA);
+	d1 = _mm256_srli_epi64(d1, 20);
+	d1 = _mm256_or_si256(d0, d1);
+
+	d1 = _mm256_permutevar8x32_epi32(d1, permu2);
+	d0 = _mm256_shuffle_epi8(d1, idx8);
+
+	_mm_store_si128((__m128i *)encoded, _mm256_castsi256_si128(d0));
+	memcpy(r + 12 * i, encoded, 12);
 #elif PARAM_Q / ALPHA <= 4
 	const __m256i lomask16 = _mm256_set1_epi16(0x3);
 	const __m256i himask16 = _mm256_set1_epi16(0x3 << 8);

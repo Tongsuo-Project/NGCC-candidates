@@ -391,6 +391,12 @@ static size_t elements_per_block(uint64_t buffer_bytes)
     return (size_t)(buffer_bytes / sizeof(uint16_t));
 }
 
+static void ensure_eval_tables(void);
+#if defined(__AVX2__)
+static void ensure_eval_tab17(void);
+static void ensure_eval_wtab(void);
+#endif
+
 int rs_init_(int version)
 {
     RsencodeResult result;
@@ -401,6 +407,11 @@ int rs_init_(int version)
     }
 
     ensure_tables();
+    ensure_eval_tables();
+#if defined(__AVX2__)
+    ensure_eval_tab17();
+    ensure_eval_wtab();
+#endif
     InitializeCPUArch();
     g_initialized = 1;
     result = self_test_fixed_specialized();
@@ -943,6 +954,56 @@ unsigned rs_eval_coset_order(void)
 #if defined(__AVX2__)
 
 #include <immintrin.h>
+#include <pthread.h>
+#include <stdlib.h>
+
+typedef struct
+{
+    uint16_t *stage;
+    uint16_t *outbuf;
+    size_t wp;
+    uint16_t *pad;
+    size_t pad_cap;
+} RsAvx2TlsScratch;
+
+static pthread_once_t g_rs_tls_once = PTHREAD_ONCE_INIT;
+static pthread_key_t g_rs_tls_key;
+static int g_rs_tls_key_ready = 0;
+static __thread RsAvx2TlsScratch *g_rs_tls = NULL;
+
+static void free_rs_avx2_tls(void *ptr)
+{
+    RsAvx2TlsScratch *s = (RsAvx2TlsScratch *)ptr;
+    if (s != NULL)
+    {
+        free(s->stage);
+        free(s->outbuf);
+        free(s->pad);
+        free(s);
+    }
+}
+
+static void init_rs_avx2_tls_key(void)
+{
+    if (pthread_key_create(&g_rs_tls_key, free_rs_avx2_tls) == 0)
+    {
+        g_rs_tls_key_ready = 1;
+    }
+}
+
+static RsAvx2TlsScratch *get_rs_avx2_tls(void)
+{
+    if (g_rs_tls == NULL)
+    {
+        pthread_once(&g_rs_tls_once, init_rs_avx2_tls_key);
+        g_rs_tls = (RsAvx2TlsScratch *)calloc(1u, sizeof(RsAvx2TlsScratch));
+        if (g_rs_tls != NULL && g_rs_tls_key_ready)
+        {
+            (void)pthread_setspecific(g_rs_tls_key, g_rs_tls);
+        }
+    }
+    return g_rs_tls;
+}
 
 typedef struct
 {
@@ -1038,24 +1099,30 @@ static RsencodeResult rs_eval_codeword_avx2(
      * implementation encodes the two committed vectors concurrently.
      */
     {
-        static __thread uint16_t *s_stage = NULL;
-        static __thread uint16_t *s_outbuf = NULL;
-        static __thread size_t s_wp = 0;
-
-        if (wp > s_wp)
+        RsAvx2TlsScratch *tls = get_rs_avx2_tls();
+        if (tls == NULL)
         {
-            free(s_stage);
-            free(s_outbuf);
-            s_stage = (uint16_t *)calloc((size_t)51u * wp, sizeof(uint16_t));
-            s_outbuf = (uint16_t *)calloc((size_t)51u * wp, sizeof(uint16_t));
-            if (s_stage == NULL || s_outbuf == NULL)
+            return Rsencode_Platform;
+        }
+        if (wp > tls->wp)
+        {
+            free(tls->stage);
+            free(tls->outbuf);
+            tls->stage = (uint16_t *)calloc((size_t)51u * wp, sizeof(uint16_t));
+            tls->outbuf = (uint16_t *)calloc((size_t)51u * wp, sizeof(uint16_t));
+            if (tls->stage == NULL || tls->outbuf == NULL)
             {
+                free(tls->stage);
+                free(tls->outbuf);
+                tls->stage = NULL;
+                tls->outbuf = NULL;
+                tls->wp = 0;
                 return Rsencode_Platform;
             }
-            s_wp = wp;
+            tls->wp = wp;
         }
-        stage = s_stage;
-        outbuf = s_outbuf;
+        stage = tls->stage;
+        outbuf = tls->outbuf;
     }
 
     /* phase 1: fold, three-point butterflies and twiddles, per work item */
@@ -1188,8 +1255,6 @@ RsencodeResult rs_eval_codeword(
 
 static gf16_mul_tab g_eval_wtab[kEvalOrder][kEvalOrder];
 static int g_eval_wtab_ready = 0;
-static __thread uint16_t *g_eval_pad = NULL;
-static __thread size_t g_eval_pad_cap = 0;
 
 static void ensure_eval_wtab(void)
 {
@@ -1212,19 +1277,24 @@ static void ensure_eval_wtab(void)
 /* Zero-padded copy of the message so the top vector of the last row is safe. */
 static uint16_t *eval_pad_message(const uint16_t *msg, size_t elems)
 {
-    if (elems + 16u > g_eval_pad_cap)
-    {
-        free(g_eval_pad);
-        g_eval_pad = (uint16_t *)calloc(elems + 16u, sizeof(uint16_t));
-        g_eval_pad_cap = (g_eval_pad != NULL) ? elems + 16u : 0u;
-    }
-    if (g_eval_pad == NULL)
+    RsAvx2TlsScratch *tls = get_rs_avx2_tls();
+    if (tls == NULL)
     {
         return NULL;
     }
-    memcpy(g_eval_pad, msg, elems * sizeof(uint16_t));
-    memset(g_eval_pad + elems, 0, 16u * sizeof(uint16_t));
-    return g_eval_pad;
+    if (elems + 16u > tls->pad_cap)
+    {
+        free(tls->pad);
+        tls->pad = (uint16_t *)calloc(elems + 16u, sizeof(uint16_t));
+        tls->pad_cap = (tls->pad != NULL) ? elems + 16u : 0u;
+    }
+    if (tls->pad == NULL)
+    {
+        return NULL;
+    }
+    memcpy(tls->pad, msg, elems * sizeof(uint16_t));
+    memset(tls->pad + elems, 0, 16u * sizeof(uint16_t));
+    return tls->pad;
 }
 
 static RsencodeResult rs_eval_positions_avx2(

@@ -79,7 +79,7 @@ The tree currently has **76** scheme directories (41 KEM, 33 signature, 2 key ex
 
 | ID | Algorithm | Source kind | Source | Catalog as-of | SHA-256 (short) |
 | --- | --- | --- | --- | --- | --- |
-| `sign-01` | Aigis-Sig+ | Latest author revision | [Aigis-sig+_ref_v1.0.2.tar.gz](https://aigis.team/codes/Aigis-sig/v1.0.2/Aigis-sig+_ref_v1.0.2.tar.gz) | 2026-11-30 | `45f43eaadfb2` |
+| `sign-01` | Aigis-Sig+ | Latest author revision | [Aigis-sig+_ref_v1.0.3.tar.gz](https://aigis.team/codes/Aigis-sig/v1.0.3/Aigis-sig+_ref_v1.0.3.tar.gz) | 2026-12-25 | `8ce87b2baf8a` |
 | `sign-02` | BiT | Latest author revision | [BiT-20261106.zip](https://light-lattice.org/bit/implementations/20261106/BiT-20261106.zip) | 2026-11-30 | `78c81637e99c` |
 | `sign-03` | cedrus+c | Latest author revision | [GitHub commit 81e737ebee39](https://github.com/zhong-h/CEDRUSPLUSC-SM3/commit/81e737ebee3985c19ea052a6f958d536fd6d44ca) | 2026-10-20 | `5ddc4cd733d2` |
 | `sign-04` | cedrus-α | Official Round-1 package | [cedrus-α.zip](https://www.niccs.org.cn/niccs/Proposal/Public-Key%20Cryptographic%20Algorithms/Round%201%20candidates/cedrus-%CE%B1.zip) | 2026-10-20 | `b90559ca94bd` |
@@ -101,8 +101,8 @@ The tree currently has **76** scheme directories (41 KEM, 33 signature, 2 key ex
 | `sign-20` | QingLuan | Official Round-1 package | [QingLuan.zip](https://www.niccs.org.cn/niccs/Proposal/Public-Key%20Cryptographic%20Algorithms/Round%201%20candidates/QingLuan.zip) | 2026-10-20 | `2eb8f3ed205e` |
 | `sign-21` | ReSolveD-alpha | Official Round-1 package | [ReSolveD-alpha.zip](https://www.niccs.org.cn/niccs/Proposal/Public-Key%20Cryptographic%20Algorithms/Round%201%20candidates/ReSolveD-alpha.zip) | 2026-10-20 | `499821538d7f` |
 | `sign-22` | Rhyme | Official Round-1 package | [Rhyme.zip](https://www.niccs.org.cn/niccs/Proposal/Public-Key%20Cryptographic%20Algorithms/Round%201%20candidates/Rhyme.zip) | 2026-10-20 | `7b509d21c667` |
-| `sign-23` | shuttle | Latest author revision | [GitHub commit 5169f625ff58](https://github.com/pq-spin/Shuttle_Implementation/commit/5169f625ff582f6f05db2c0f11de25453b89db4e) | 2026-10-20 | `1730bed96847` |
-| `sign-24` | Sigurd | Latest author revision | [GitHub commit 302eeeb566e8](https://github.com/QinLangT/Sigurd/commit/302eeeb566e8f653cc8ad2c7c675024e409b7c28) | 2026-10-20 | `0cd3fa6df722` |
+| `sign-23` | shuttle | Latest author revision | [GitHub commit 07a0b96e7083](https://github.com/pq-spin/Shuttle_Implementation/commit/07a0b96e7083795e467038678c5bd435aeb6ca52) | 2026-12-25 | `73b0095ee327` |
+| `sign-24` | Sigurd | Latest author revision | [GitHub commit c699fa02eef9](https://github.com/QinLangT/Sigurd/commit/c699fa02eef945ae0f5ff9303e4682c1d8542039) | 2026-12-25 | `0883990b4cba` |
 | `sign-25` | SQIsign2D2 | Official Round-1 package | [SQIsign2D2.zip](https://www.niccs.org.cn/niccs/Proposal/Public-Key%20Cryptographic%20Algorithms/Round%201%20candidates/SQIsign2D2.zip) | 2026-10-20 | `cf635de5eebb` |
 | `sign-26` | SQIsign2D-push12 | Official Round-1 package | [SQIsign2D-push12.zip](https://www.niccs.org.cn/niccs/Proposal/Public-Key%20Cryptographic%20Algorithms/Round%201%20candidates/SQIsign2D-push12.zip) | 2026-10-20 | `98b7e4ffddfe` |
 | `sign-27` | SQIsignTriangle | Official Round-1 package | [SQIsignTriangle.zip](https://www.niccs.org.cn/niccs/Proposal/Public-Key%20Cryptographic%20Algorithms/Round%201%20candidates/SQIsignTriangle.zip) | 2026-10-20 | `f4afa484e450` |

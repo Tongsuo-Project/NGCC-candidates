@@ -22,11 +22,12 @@ from sign_ref import Shuttle
 
 # fixed deterministic inputs (must match sign_dump.c).
 SEEDBYTES = {128: 16, 256: 32, 512: 64}
+SECRETSEEDBYTES = {128: 32, 256: 64, 512: 128}
 
 
 def _inputs(mode):
     sb = SEEDBYTES[mode]
-    xi = bytes((0x10 + i) & 0xFF for i in range(sb))
+    xi = bytes((0x10 + i) & 0xFF for i in range(SECRETSEEDBYTES[mode]))
     rnd = bytes((0xA0 + i) & 0xFF for i in range(sb))
     msg = bytes((0x30 + i) & 0xFF for i in range(33))
     return xi, rnd, msg
@@ -42,7 +43,7 @@ def build_and_run(mode, ngcc, raw):
             "rans.c", "approx_exp.c", "approx_log.c", "symmetric.c",
             "ntt/%s/ntt_ref.c" % qs]
     if ngcc:
-        srcs += ["drng.c", "auxfunc.c"]
+        srcs += ["sm3xof.c"]
     else:
         srcs += ["fips202.c"]
     cmd = ["gcc", "-O2", "-std=c99",

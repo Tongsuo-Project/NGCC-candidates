@@ -122,7 +122,16 @@
 /* ============================================================= *
  *  Shared seed / hash length macros                            *
  * ============================================================= */
-#define SEEDBYTES (LAMBDA / 8) /* seedA, xi: 16 / 32 / 64 */
+#define SEEDBYTES (LAMBDA / 8) /* public seedA: 16 / 32 / 64 */
+/* SECRETSEEDBYTES: secret seeds whose guesses can be checked against
+ * public data (the KeyGen seed xi against seedA in pk; the masking seed
+ * seed_y against the commitment the verifier recomputes from a signature).
+ * One guess is tested against every collected key or signature at once, so
+ * a lambda-bit seed falls to 2^lambda / Q work after Q signatures and to a
+ * birthday collision after 2^(lambda/2) signatures.  At 2*lambda bits the
+ * search costs 2^(2*lambda) / Q >= 2^lambda for every Q <= 2^lambda and a
+ * collision needs 2^lambda signatures.  32 / 64 / 128. */
+#define SECRETSEEDBYTES (2 * LAMBDA / 8)
 #define CHALLENGESEEDBYTES \
     (LAMBDA / 4) /* seedC,tr,mu,K,seedsk: 32 / 64 / 128    */
 /* NOTE: CHALLENGESEEDBYTES (a SEED byte-length) is DISTINCT from
@@ -345,13 +354,14 @@
  *                      + POLYZ_LO_PACKEDBYTES
  *                    = 1183 / 2417 / 5001  (computed by tools/SigSize.py).
  * These MATCH the current spec table (tab:suf-parameters now lists
- * 1183/2417/5001).  The older targets 1005/2155/4552 lay below the source-law
- * entropy of (Q0,Qs,h) plus the raw low bits (even the Shannon floor is
- * ~1115/2316/4866 B) and were dropped from the spec.  CRYPTO_BYTES is
- * the EXACT realized length: it equals SIG_PACKED_BYTES with no head-room
- * padding.  params.h precedes rans.h in the include order, so the literal
- * is mirrored here and packing.c static-asserts SIG_PACKED_BYTES ==
- * CRYPTO_BYTES as the drift gate.  Realized sig length == SIG_PACKED_BYTES
+ * 1183/2417/5001).  The older targets 1005/2155/4552 lay below the
+ * source-law entropy of (Q0,Qs,h) plus the raw low bits (even the Shannon
+ * floor is ~1115/2316/4866 B) and were dropped from the spec. CRYPTO_BYTES
+ * is the EXACT realized length: it equals SIG_PACKED_BYTES with no
+ * head-room padding.  params.h precedes rans.h in the include order, so
+ * the literal is mirrored here and packing.c static-asserts
+ * SIG_PACKED_BYTES == CRYPTO_BYTES as the drift gate.  Realized sig length
+ * == SIG_PACKED_BYTES
  * == CRYPTO_BYTES. */
 #if SHUTTLE_MODE == 128
 #    define CRYPTO_BYTES 1183 /* == SIG_PACKED_BYTES */
@@ -367,6 +377,10 @@
 _Static_assert(KVEC == 1 + ELL + EM, "KVEC must equal 1+ELL+EM");
 _Static_assert(Z1LEN == 1 + ELL, "Z1LEN must equal 1+ELL");
 _Static_assert(DQ == 2 * Q, "DQ must equal 2*Q");
+/* The per-lane nonce buffers (tag || seed || LE16(lane)) are sized by
+ * CHALLENGESEEDBYTES, which must hold the secret seed. */
+_Static_assert(SECRETSEEDBYTES <= CHALLENGESEEDBYTES,
+               "nonce buffers sized by CHALLENGESEEDBYTES hold seed_y");
 
 /* Packed-field byte-alignment: every PolyToBytes output field in
  * this scheme is a whole number of bytes with NO padding bits (N*d % 8 ==

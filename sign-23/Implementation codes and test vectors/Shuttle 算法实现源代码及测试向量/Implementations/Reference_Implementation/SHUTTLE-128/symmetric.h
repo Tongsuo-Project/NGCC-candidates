@@ -19,14 +19,10 @@
  *
  * MODE bindings (see xof.h for the switch):
  *
- *   NGCC_MODE: xof_ctx == DRNG_ctx (SM3 Hash-DRBG, drng.{c,h}).
- *       xof256_init   := init_random_number(ctx, seed, seed_len)   [BYTES]
- *       xof256_squeeze:= get_random_number (ctx, out,  out_len*8)  [BITS!]
- *     The *8 is the BYTES->BITS shim: get_random_number takes a BIT length
- *     (drng.h), our API takes BYTES.  We only ever request whole bytes, so
- * the MSB-first partial-byte masking inside get_random_number NEVER fires
- * on our plumbing path (sub-byte reads remain the
- *     consumers' concern -- e.g. SamplerU).
+ *   NGCC_MODE: xof_ctx == sm3xof_ctx (scheme-owned SM3 Hash_DRBG XOF,
+ *     sm3xof.{c,h}).
+ *       xof256_init   := sm3xof_init(ctx, seed, seed_len)
+ *       xof256_squeeze:= sm3xof_squeeze(ctx, out, out_len)
  *       xof128_* alias xof256_* verbatim (the 128/256 collapse).
  *
  *   SHA3_MODE: xof_ctx == keccak_state (fips202.{c,h}).
@@ -134,7 +130,7 @@ static inline unsigned shuttle_xof_stream_of(unsigned pass, unsigned lane,
 typedef keccakx4_state xof_ctx_avx2; /* 4-lane (Keccak) */
 #    else
 #        include "drng_avx2.h"
-typedef DRNG_ctx_avx2 xof_ctx_avx2;     /* 8-lane (SM3) */
+typedef sm3xof_ctx_avx2 xof_ctx_avx2;     /* 8-lane (SM3) */
 #    endif
 
 void xof256_avx2_init(xof_ctx_avx2 *ctx,
@@ -159,7 +155,7 @@ void xof128_avx2_squeeze(xof_ctx_avx2 *ctx,
 typedef keccakx8_state xof_ctx_avx512; /* 8-lane (Keccak) */
 #    else
 #        include "drng_avx512.h"
-typedef DRNG_ctx_avx512 xof_ctx_avx512; /* 16-lane (SM3) */
+typedef sm3xof_ctx_avx512 xof_ctx_avx512; /* 16-lane (SM3) */
 #    endif
 
 void xof256_avx512_init(xof_ctx_avx512 *ctx,
